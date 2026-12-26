@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 知识闯关 · M2 多源输入与检索原型草图（名侦探柯南意境 · 结案手账 v0.4 清晰阅读版）</title>
+<link rel="stylesheet" href="./proto.css" />
+<style>
+  .step-inline{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.4;color:var(--ink-soft);flex-wrap:wrap}
+  .step-inline b{color:var(--ink)}
+  .pick-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none}
+  .pick-inline .label{margin-bottom:0;width:28px;flex:none;font-size:12px}
+  .pick-inline .chip{padding:3px 9px;font-size:11px}
+  .source-quote{font-family:var(--font-note);font-size:12px;line-height:1.55;color:#222B42;border-left:3px solid var(--green);padding-left:7px;margin-top:4px}
+</style>
+</head>
+<body>
+
+<!-- ============ 内联 SVG：小侦 + 图标 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="d-happy" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M53 67 Q60 75 67 67" fill="none" stroke="#111A2D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><path d="M70 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="d-think" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M54 68 Q60 65 66 68" fill="none" stroke="#111A2D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -5 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><circle cx="75" cy="49" r="3.6" fill="#111A2D"/>
+      <path d="M64 36 L72 33" stroke="#111A2D" stroke-width="3.2" stroke-linecap="round"/>
+      <text x="99" y="25" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="23" font-weight="900" fill="#FFC533" stroke="#111A2D" stroke-width="1.8" paint-order="stroke">?</text>
+    </symbol>
+    <symbol id="d-shock" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <ellipse cx="60" cy="69" rx="4.6" ry="5.6" fill="#D62F3E" stroke="#111A2D" stroke-width="2.6"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="45" cy="49" r="4.4" fill="#111A2D"/><circle cx="43.4" cy="47.4" r="1.4" fill="#fff"/><circle cx="75" cy="49" r="4.4" fill="#111A2D"/><circle cx="73.4" cy="47.4" r="1.4" fill="#fff"/>
+      <path d="M102 20 q7 9 0 14 q-7 -5 0 -14" fill="#5B8DE0" stroke="#111A2D" stroke-width="2.4"/>
+    </symbol>
+    <symbol id="d-cheer" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M32 106 L12 86" stroke="#111A2D" stroke-width="5" stroke-linecap="round"/><circle cx="11" cy="84" r="6" fill="#F9EDD3" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M88 106 L108 86" stroke="#111A2D" stroke-width="5" stroke-linecap="round"/><circle cx="109" cy="84" r="6" fill="#F9EDD3" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M50 66 Q60 80 70 66 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="2.8" stroke-linejoin="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><path d="M70 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M103 8 l3.6 8.4 8.4 3.6 -8.4 3.6 -3.6 8.4 -3.6 -8.4 -8.4 -3.6 8.4 -3.6 z" fill="#FFC533" stroke="#111A2D" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 7.2v5l3.4 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.4" fill="#D62F3E" stroke="#111A2D" stroke-width="2"/><circle cx="10" cy="8" r="1.8" fill="#fff"/><path d="M12 16.4 L12 22" stroke="#111A2D" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-mag" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 L9.5 18 L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14 A4.5 4.5 0 0 0 16.4 14 L19 11.4 A4.5 4.5 0 0 0 12.6 5 L11.2 6.4 M14 10 A4.5 4.5 0 0 0 7.6 10 L5 12.6 A4.5 4.5 0 0 0 11.4 19 L12.8 17.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3 H14 L19 8 V21 H6 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 3 V8 H19 M9 12 H16 M9 16 H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10 9.2 L15.5 12 L10 14.8 Z" fill="currentColor"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16 V4 M7 9 L12 4 L17 9 M4 16 V20 H20 V16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M3 12 H21 M12 3 C8.5 7 8.5 17 12 21 C15.5 17 15.5 7 12 3 Z" fill="none" stroke="currentColor" stroke-width="2.1"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5 H20 V16 H11 L7 20 V16 H4 Z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8 9 H16 M8 12.5 H13" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5.5 11.5 A6.5 6.5 0 0 0 18.5 11.5 M12 18 V21 M8 21 H16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="filebar">
+      <span class="code">CASE FILE · 04</span>
+      <span>M2 多源输入与检索 · 12 个页面状态</span>
+      <span class="right">v0.4 清晰阅读版 · 原型草图 · 待人工确认 · 未启动开发</span>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-top">
+        <span class="tag red rotate">AI 知识闯关 · UI 原型草图</span>
+        <span class="tag navy">M2 · 多源与检索</span>
+        <span class="tag paper">对应 S-01 ~ S-05</span>
+      </div>
+      <h1>多源输入：<em>一句话 · 网页 · 文档 · 视频</em></h1>
+      <p>把“想学的知识”从一句话扩展到网页、文档与视频，但每一步都坚持<b>先解析、再确认、后出题</b>：解析结果先给用户核对要点；联网检索只做补充，答案必须能标来源；检索失败就<b>显著降级</b>为纯模型出题，绝不静默降质。复用 M0 的答题 / 报告 / 再练链路，只增加“资料与来源”层。</p>
+      <div class="flow-strip">
+        <span class="node">四种来源入口</span><span class="arr">→</span>
+        <span class="node yellow">解析正文 / 字幕 / 文档</span><span class="arr">→</span>
+        <span class="node">确认资料要点</span><span class="arr">→</span>
+        <span class="node navy">RAG 检索补充</span><span class="arr">→</span>
+        <span class="node green">逐题来源标注</span><span class="arr">｜</span>
+        <span class="node red">解析失败 / 检索降级</span>
+      </div>
+      <div class="hero-links">
+        <a class="pill-link navy" href="./00-原型总览.html">← 00 原型总览</a>
+        <a class="pill-link" href="./01-设计风格与组件规范.html">01 设计规范</a>
+        <a class="pill-link" href="./02-核心流程原型草图-M0.html">02 M0</a>
+        <a class="pill-link" href="./03-M1-学习闭环.html">03 M1 学习闭环</a>
+        <a class="pill-link on" href="./04-M2-多源输入与检索.html">04 M2 多源输入</a>
+        <a class="pill-link" href="./05-P1P2-商业化与运营.html">05 P1/P2 商业化</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid-screens">
+
+    <!-- ============ 01 事务所首页 · 多源入口 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">01</span>事务所首页 · 多源入口<span class="ph-tag m2">M2</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>侦探事务所</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="gap:6px">
+          <div class="row between" style="align-items:flex-end">
+            <div><div class="title-md">今天想<span class="hl">查清</span>什么？</div><div class="tiny">一句话、网页、文档、视频，都能出题</div></div>
+            <div class="mascot"><svg width="52" height="57" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+          </div>
+          <div class="src-tabs">
+            <div class="src-tab on"><svg class="ic"><use href="#i-chat"/></svg><span>一句话</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-link"/></svg><span>网页链接</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-doc"/></svg><span>上传文档</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-video"/></svg><span>视频链接</span></div>
+          </div>
+          <div class="field focus" style="min-height:74px">
+            <span class="ph">比如：TCP 三次握手为什么可靠？<br>一句话、一段话都行</span>
+            <span class="count">0 / 500</span>
+          </div>
+          <div class="row wrap-row" style="gap:5px">
+            <span class="chip sm">TCP 三次握手</span><span class="chip sm">光合作用</span><span class="chip sm">唐朝诗人</span>
+          </div>
+          <div class="pick-inline">
+            <span class="label">难度</span>
+            <span class="chip">基础</span><span class="chip on">中等</span><span class="chip">进阶</span>
+          </div>
+          <div class="pick-inline">
+            <span class="label">题量</span>
+            <span class="chip blue on">5 题</span><span class="chip blue">10 题</span>
+            <span class="tiny" style="margin-left:auto">默认中等 · 5 题</span>
+          </div>
+          <div class="notice blue"><svg class="ic"><use href="#i-mag"/></svg><span><b>多源流程：</b>先解析成资料要点 → 你确认或删改 → 再生成带来源的题目。</span></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">立案 · 开始闯关</button>
+          <div class="tiny text-c">不用登录 · 30 秒开闯 · 内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="tabbar">
+          <a class="tab on" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-pin"/></svg></span><span>疑点</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-search"/></svg></span><span>我的</span></a>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>多源入口（S-01/S-02/S-03）：</b>不新开首页，在原 M0 输入页顶部加“四段来源切换”；默认仍是“一句话”，保证 M0 零成本启动；切到网页 / 文档 / 视频后，下方输入区替换为对应表单，难度题量保持默认值。</p>
+    </article>
+
+    <!-- ============ 02 网页链接 · 解析中 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">02</span>网页链接 · 解析中<span class="ph-tag m2">S-01</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>解析网页中</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="dots"></div>
+          <div class="url-field"><svg class="ic"><use href="#i-link"/></svg><span>zh.wikipedia.org/wiki/TCP</span><span class="src-badge blue">静态文章</span></div>
+          <div class="center-col" style="margin-top:2px">
+            <span class="sfx navy" style="transform:rotate(-4deg);font-size:16px">正在读取网页…</span>
+            <div class="mascot"><svg width="92" height="101" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+            <div class="title-sm" style="margin-top:2px">抓正文、去广告、提要点</div>
+            <div class="tiny text-c">不会把整页导航和评论塞给 AI</div>
+          </div>
+          <div class="bar"><i style="width:58%"></i></div>
+          <div class="row between tiny"><span>已用时 00:04</span><span>网页解析 · 约 5–10 秒</span></div>
+          <div class="card">
+            <div class="list-check">
+              <div class="li done"><span class="dot">✓</span>抓取网页正文（3,240 字）</div>
+              <div class="li now"><span class="dot">●</span>去掉导航、广告与评论</div>
+              <div class="li todo"><span class="dot">3</span>归纳 4 条资料要点</div>
+              <div class="li todo"><span class="dot">4</span>等你确认后再出题</div>
+            </div>
+          </div>
+          <div class="notice"><svg class="ic"><use href="#i-globe"/></svg><span>只支持公开的静态文章页；需要登录、付费或动态加载的页面可能读不到。</span></div>
+          <div class="grow"></div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>网页解析中（S-01）：</b>拉取正文 → 清洗导航/广告 → 归纳为资料要点；进度为定时文案，45s 看门狗；URL 解析失败会进入下一屏，而不是直接报“请求失败”。</p>
+    </article>
+
+    <!-- ============ 03 网页链接 · 解析失败 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">03</span>网页链接 · 解析失败<span class="ph-tag m2">S-01 异常</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>解析网页中</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="center-col" style="margin-top:10px">
+            <span class="sfx" style="transform:rotate(4deg);font-size:19px">网页打不开！</span>
+            <div class="mascot"><svg width="96" height="105" viewBox="0 0 120 132"><use href="#d-shock"/></svg></div>
+            <div class="title-sm" style="margin-top:4px">没读到正文</div>
+            <div class="tiny text-c">链接已经帮你留着，不用重新找</div>
+          </div>
+          <div class="url-field"><svg class="ic"><use href="#i-link"/></svg><span>mp.weixin.qq.com/s/8f2a…</span><span class="src-badge red">需要登录</span></div>
+          <div class="card" style="padding:9px 10px">
+            <div class="label" style="margin-bottom:5px">可能是这几种情况</div>
+            <div class="row wrap-row" style="gap:5px">
+              <span class="chip sm">需要登录</span><span class="chip sm">动态加载</span><span class="chip sm">禁止抓取</span><span class="chip sm">链接失效</span>
+            </div>
+          </div>
+          <div class="notice"><svg class="ic"><use href="#i-chat"/></svg><span><b>最稳的替代：</b>把文章正文复制下来，直接粘贴成文字，出题效果一样。</span></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">粘贴正文替代（推荐）</button>
+          <div class="btn-row">
+            <button class="btn secondary sm" type="button">再试一次</button>
+            <button class="btn yellow sm" type="button">换个链接</button>
+          </div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>网页解析失败：</b>明确列出常见原因，主按钮直接引导“粘贴正文”这条一定能走通的路；URL 保留可重试；M2 不做登录态抓取和反爬绕过。</p>
+    </article>
+
+    <!-- ============ 04 文档上传 · 选择与上传中 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">04</span>文档上传 · 选择与上传中<span class="ph-tag m2">S-02</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>导入文档资料</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="src-tabs">
+            <div class="src-tab"><svg class="ic"><use href="#i-chat"/></svg><span>一句话</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-link"/></svg><span>网页链接</span></div>
+            <div class="src-tab on"><svg class="ic"><use href="#i-doc"/></svg><span>上传文档</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-video"/></svg><span>视频链接</span></div>
+          </div>
+          <div class="dropzone">
+            <div class="dz-ico"><svg class="ic"><use href="#i-upload"/></svg></div>
+            <b>点这里选择文件</b>
+            <span>支持 PDF / Word / TXT · 单个文件 ≤ 10MB</span>
+          </div>
+          <div class="file-row">
+            <span class="ftype">PDF</span>
+            <div class="fmain"><div class="fname">计算机网络笔记.pdf</div><div class="fsub">2.4 MB · 上传完成 · 正在提取文字… 68%</div></div>
+            <span class="tiny b red-t">×</span>
+          </div>
+          <div class="bar"><i style="width:68%"></i></div>
+          <div class="card">
+            <div class="list-check">
+              <div class="li done"><span class="dot">✓</span>上传文件（已完成）</div>
+              <div class="li now"><span class="dot">●</span>抽取文字与章节结构</div>
+              <div class="li todo"><span class="dot">3</span>归纳 3–5 条资料要点</div>
+              <div class="li todo"><span class="dot">4</span>确认后生成题目</div>
+            </div>
+          </div>
+          <div class="notice"><svg class="ic"><use href="#i-doc"/></svg><span><b>OCR 边界：</b>扫描件 / 纯图片 PDF 暂不支持；如果抽不到文字，会提示你换文字版或粘贴正文。</span></div>
+          <div class="grow"></div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>文档上传中（S-02）：</b>只支持 PDF / Word / TXT，≤10MB；先上传再本地/服务端抽取文字，不把二进制直接塞给模型；前置写明 OCR 边界，避免扫描件白等。</p>
+    </article>
+
+    <!-- ============ 05 文档上传 · 扫描件不可用 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">05</span>文档上传 · 扫描件不可用<span class="ph-tag m2">S-02 异常</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>导入文档资料</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="center-col" style="margin-top:14px">
+            <span class="sfx" style="transform:rotate(4deg);font-size:18px">没抽到文字！</span>
+            <div class="mascot"><svg width="98" height="108" viewBox="0 0 120 132"><use href="#d-shock"/></svg></div>
+            <div class="title-sm" style="margin-top:4px">这份 PDF 可能是扫描件</div>
+            <div class="tiny text-c">整页都是图片，暂时读不出内容</div>
+          </div>
+          <div class="file-row" style="border-color:#E5B8B2;background:#FDF7F6">
+            <span class="ftype">PDF</span>
+            <div class="fmain"><div class="fname">计算机网络笔记.pdf</div><div class="fsub">2.4 MB · 0 个可读字符</div></div>
+            <span class="src-badge red">扫描件</span>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="label" style="margin-bottom:4px">换一种方式继续</div>
+            <div class="list-check">
+              <div class="li done"><span class="dot">1</span>换一份文字版 PDF / Word / TXT</div>
+              <div class="li done"><span class="dot">2</span>复制原文，用「粘贴正文」导入</div>
+              <div class="li now"><span class="dot">3</span>先写 3 个关键词，也能直接出题</div>
+            </div>
+          </div>
+          <div class="notice"><svg class="ic"><use href="#i-doc"/></svg><span>M2 明确不做 OCR；与其识别得乱七八糟，不如请你换一份可读的资料。</span></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">重新选择文件</button>
+          <div class="btn-row">
+            <button class="btn secondary sm" type="button">粘贴文本替代</button>
+            <button class="btn yellow sm" type="button">直接写主题</button>
+          </div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>扫描件提示：</b>抽取字符数为 0 或极少时判定为扫描件，展示明确原因与三种替代路径；不进入出题链路，不消耗生成额度（P1 开启后同样不计次）。</p>
+    </article>
+
+    <!-- ============ 06 视频链接 · 提取字幕中 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">06</span>视频链接 · 提取字幕中<span class="ph-tag m2">S-03</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>导入视频资料</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="src-tabs">
+            <div class="src-tab"><svg class="ic"><use href="#i-chat"/></svg><span>一句话</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-link"/></svg><span>网页链接</span></div>
+            <div class="src-tab"><svg class="ic"><use href="#i-doc"/></svg><span>上传文档</span></div>
+            <div class="src-tab on"><svg class="ic"><use href="#i-video"/></svg><span>视频链接</span></div>
+          </div>
+          <div class="url-field"><svg class="ic"><use href="#i-video"/></svg><span>bilibili.com/video/BV1xx…</span><span class="src-badge blue">公开视频</span></div>
+          <div class="center-col" style="margin-top:4px">
+            <span class="sfx navy" style="transform:rotate(-3deg);font-size:16px">正在取字幕…</span>
+            <div class="mascot"><svg width="92" height="101" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+            <div class="title-sm" style="margin-top:2px">优先读取平台公开字幕</div>
+            <div class="tiny text-c">不下载视频、不做本地语音转写</div>
+          </div>
+          <div class="bar"><i style="width:46%"></i></div>
+          <div class="row between tiny"><span>已用时 00:03</span><span>字幕提取 · 约 5–15 秒</span></div>
+          <div class="card">
+            <div class="list-check">
+              <div class="li done"><span class="dot">✓</span>识别视频：10 分钟讲透三次握手</div>
+              <div class="li now"><span class="dot">●</span>获取平台公开字幕（中文字幕）</div>
+              <div class="li todo"><span class="dot">3</span>清洗口语词，归纳资料要点</div>
+              <div class="li todo"><span class="dot">4</span>等你确认后再出题</div>
+            </div>
+          </div>
+          <div class="notice blue"><svg class="ic"><use href="#i-video"/></svg><span>如果视频没有字幕，下一步会提示你粘贴讲义或笔记；不会有“转写失败还扣次数”的情况。</span></div>
+          <div class="grow"></div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>视频链接解析（S-03）：</b>只走“平台公开字幕”路径；成本低、可控；无字幕时进入下一步的粘贴替代，不在 M2 做本地视频转写。</p>
+    </article>
+
+    <!-- ============ 07 视频无字幕 · 粘贴文本替代 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">07</span>视频无字幕 · 粘贴文本替代<span class="ph-tag m2">S-03 异常</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>导入视频资料</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="file-row" style="border-color:#E5B8B2;background:#FDF7F6">
+            <span class="ftype vid">VID</span>
+            <div class="fmain"><div class="fname">【计网】三次握手 10 分钟讲透</div><div class="fsub">B站 · 1.2 万播放 · 没有可用字幕</div></div>
+            <span class="src-badge red">无字幕</span>
+          </div>
+          <div class="notice red"><svg class="ic"><use href="#i-video"/></svg><span><b>这个视频没有公开字幕</b>，暂时不能直接提取。你可以把讲义、笔记或自己记得的内容贴进来。</span></div>
+          <div class="field" style="min-height:86px">
+            <span class="ph">粘贴视频讲义 / 课堂笔记 / 你记得的要点…<br>例如：三次握手是为了确认双方收发能力、同步 ISN…</span>
+            <span class="count">0 / 500</span>
+          </div>
+          <div class="row wrap-row" style="gap:5px">
+            <span class="chip sm">只写 3 个关键词也行</span><span class="chip sm">可粘贴逐字稿</span>
+          </div>
+          <div class="notice blue"><svg class="ic"><use href="#i-mag"/></svg><span>贴进来后仍然是「确认要点 → 生成题目」，和网页 / 文档走同一条链路。</span></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">用这段文字生成题目</button>
+          <button class="btn secondary sm" type="button">换一个带字幕的视频</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>视频无字幕：</b>保留视频信息，直接给“粘贴文本”的输入框；不让你空手而归；输入同样校验 1–500 字、非纯符号；粘贴文本后进入 S-04 归纳与出题。</p>
+    </article>
+
+    <!-- ============ 08 资料要点确认 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">08</span>资料要点确认 · 可编辑<span class="ph-tag m2">S-04</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>确认资料要点</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div><div class="title-sm" style="font-size:18px">先核对一下资料</div><div class="tiny">AI 归纳的不一定全对，你可以删改</div></div>
+            <span class="tag green">已归类 · 网页</span>
+          </div>
+          <div class="src-bar">
+            <svg class="ic"><use href="#i-link"/></svg>
+            <div class="sb-main"><b>TCP 三次握手 - 维基百科</b><span>3,240 字 → 归纳为 4 条要点 · 约 30 秒前</span></div>
+            <span class="src-badge">4 条</span>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="row between" style="margin-bottom:3px"><span class="label" style="margin-bottom:0"><svg class="ic"><use href="#i-doc"/></svg>资料要点（可删改）</span><span class="tiny b navy-t">编辑</span></div>
+            <div class="pt-row"><span class="pt-n">1</span><span>三次握手用于确认双方收发能力，并同步初始序列号（ISN）。</span></div>
+            <div class="pt-row"><span class="pt-n">2</span><span>第一次 SYN、第二次 SYN-ACK、第三次 ACK 各司其职。</span></div>
+            <div class="pt-row"><span class="pt-n">3</span><span>缺少第三次，服务器无法确认客户端已收到自己的 SYN-ACK。</span></div>
+            <div class="pt-row"><span class="pt-n">4</span><span>延伸追问：为什么两次不够、SYN 洪泛、半连接队列。</span></div>
+          </div>
+          <div class="card" style="padding:8px 10px;display:flex;align-items:center;gap:8px">
+            <div style="flex:1"><div class="b f12">联网补充来源（RAG）</div><div class="tiny">会检索公开资料核对；失败自动降级并提示</div></div>
+            <span class="switch" aria-label="联网补充已开启"></span>
+          </div>
+          <div class="pick-inline">
+            <span class="label">出题</span>
+            <span class="chip sm on">5 题</span><span class="chip sm">10 题</span>
+            <span class="chip sm blue on">中等</span><span class="chip sm">进阶</span>
+          </div>
+          <div class="grow"></div>
+          <button class="btn navy" type="button">确认要点 · 生成 5 题 →</button>
+          <div class="tiny text-c">生成时会给可核对的题目附来源；内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>资料要点确认（S-04）：</b>解析成功后先停在“确认页”，把长资料压成 ≤5 条要点给用户过目；可编辑、可删改；RAG 开关默认开，失败会降级；确认后才进入生成，避免“资料没读对，题全废”。</p>
+    </article>
+
+    <!-- ============ 09 检索与出题中 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">09</span>检索与出题中 · 来源核对<span class="ph-tag m2">S-04/S-05</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>检索与出题中</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="dots"></div>
+          <div class="center-col" style="margin-top:4px">
+            <span class="sfx navy" style="transform:rotate(-4deg);font-size:16px">正在多方核对…</span>
+            <div class="mascot"><svg width="94" height="103" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+            <div class="title-sm" style="margin-top:2px">联网补充资料，再出带来源的题</div>
+            <div class="tiny text-c">主题：TCP 三次握手 · 5 题 · 中等</div>
+          </div>
+          <div class="bar green"><i style="width:72%"></i></div>
+          <div class="row between tiny"><span>已用时 00:11</span><span>通常 10–25 秒就好</span></div>
+          <div class="card">
+            <div class="list-check">
+              <div class="li done"><span class="dot">✓</span>已归纳 4 条资料要点</div>
+              <div class="li now"><span class="dot">●</span>检索 3 个公开来源并交叉核对</div>
+              <div class="li todo"><span class="dot">3</span>生成 5 道题，逐题写解析</div>
+              <div class="li todo"><span class="dot">4</span>为可核对的题目附上来源</div>
+              <div class="li todo"><span class="dot">5</span>校验答案唯一、去掉凑数选项</div>
+            </div>
+          </div>
+          <div class="notice blue"><svg class="ic"><use href="#i-globe"/></svg><span>无法核对的题目不会硬编来源；若检索整体失败，会先问你是否改为纯模型出题。</span></div>
+          <div class="grow"></div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>检索与出题（S-04/S-05）：</b>先归纳再检索；来源只标真实抓取到的资料，宁缺毋滥；P90 ≤20s 的目标在 M2 可放宽到 25s，超时仍按 45s 看门狗兜底。</p>
+    </article>
+
+    <!-- ============ 10 答题页 · 附来源标注 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">10</span>答题页 · 附来源标注<span class="ph-tag m2">S-05</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>第 2 / 5 关</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="gap:6px">
+          <div class="row between">
+            <div class="steps"><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span><span class="step"></span></div>
+            <span class="timer"><svg class="ic"><use href="#i-clock"/></svg>00:31</span>
+          </div>
+          <div class="src-bar">
+            <svg class="ic"><use href="#i-link"/></svg>
+            <div class="sb-main"><b>维基百科《TCP 三次握手》</b><span>已与 RFC 9293 交叉核对</span></div>
+            <span class="src-badge">查看 ›</span>
+          </div>
+          <div class="card case mini">
+            <span class="case-tab green">证物 #02 · 有来源</span>
+            <div class="q-meta"><span class="tag red">单选</span><span class="tag green">来源题</span></div>
+            <div class="q-stem" style="margin-top:4px;font-size:13.5px">TCP 三次握手为什么能保证可靠传输？</div>
+          </div>
+          <div class="opt mini"><span class="key">A</span><span>两次握手也能保证可靠</span></div>
+          <div class="opt mini correct"><span class="key">B</span><span>确认双方收发能力，并同步初始序列号 <span class="you">你的答案</span></span><span class="mark">✓</span></div>
+          <div class="opt mini"><span class="key">C</span><span>主要是防止服务器宕机</span></div>
+          <div class="opt mini"><span class="key">D</span><span>为了给传输数据加密</span></div>
+          <div class="result-banner ok"><span class="ico">✓</span><span>对上了！<small>证据成立，而且有据可查</small></span></div>
+          <div class="explain mini">
+            <div class="h"><svg class="ic"><use href="#i-mag"/></svg>推理笔记<span class="etag green" style="margin-left:auto">来源 · Wikipedia</span></div>
+            <p>三次握手让双方确认收发能力，并同步初始序列号（ISN）；少一次，服务器就无法确认客户端收到了自己的 SYN-ACK。原文摘录可在上方来源条查看。</p>
+          </div>
+          <div class="grow"></div>
+          <button class="btn yellow" type="button">下一关 →</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>来源标注答题（S-05）：</b>题干上方给来源条，点“查看”展开原文摘录与链接；解析卡只保留来源徽标，不挤占答题区；没有可核对来源的题不硬标，报告里单独统计覆盖率。</p>
+    </article>
+
+    <!-- ============ 11 检索失败 · 降级提示 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">11</span>检索失败 · 降级提示<span class="ph-tag m2">S-05 降级</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>出题前确认</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="center-col" style="margin-top:6px">
+            <span class="sfx" style="transform:rotate(4deg);font-size:18px">资料库没连上！</span>
+            <div class="mascot"><svg width="92" height="101" viewBox="0 0 120 132"><use href="#d-shock"/></svg></div>
+            <div class="title-sm" style="margin-top:2px">这次只能靠模型直接出题了</div>
+            <div class="tiny text-c">检索超时（8 秒）· 已重试 1 次仍未连上</div>
+          </div>
+          <div class="notice"><svg class="ic"><use href="#i-globe"/></svg><span><b>不会静默降质：</b>接下来 5 道题由模型基于你确认的要点生成，<b>部分题目可能没有来源标注</b>。</span></div>
+          <div class="card" style="padding:9px 10px">
+            <div class="row" style="gap:6px;align-items:stretch">
+              <div class="stat" style="flex:1;box-shadow:none;background:var(--paper)"><b style="font-size:14px;color:var(--ink-soft)">原计划</b><span>每题附来源 · 可核对</span></div>
+              <div class="stat" style="flex:1;box-shadow:none;background:var(--yellow-pale)"><b style="font-size:14px">现在</b><span>纯模型出题 · 无来源</span></div>
+            </div>
+            <div class="tiny" style="margin-top:7px">· 解析、判分、报告与有来源时完全一致<br>· 出题后可在报告页点「重新联网核对」再试</div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">继续用纯模型出题</button>
+          <button class="btn secondary sm" type="button">重新检索一次</button>
+          <div class="tiny text-c">是否继续由你决定，不替你做降级选择</div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>检索降级提示（S-05）：</b>RAG 检索失败时不直接静默出题；先用一屏说清“发生了什么、哪些题会没来源、影响范围”，用户可选“继续纯模型”或“重新检索”，确保不静默降质。</p>
+    </article>
+
+    <!-- ============ 12 报告页 · 来源清单 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">12</span>报告页 · 来源清单<span class="ph-tag m2">S-05</span></div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>结案报告</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="share-poster" style="padding:10px 12px 9px">
+            <div class="row between"><span class="sp-brand">CASE REPORT · 带来源的结案</span><span class="stamp yellow flat">已结案</span></div>
+            <div class="row" style="align-items:flex-end;gap:10px;margin-top:2px">
+              <div class="sp-score" style="font-size:38px;margin-top:0">80<span> 分</span></div>
+              <div class="sp-sub" style="padding-bottom:3px">4 / 5 题正确 · 用时 01:48<br>来源覆盖 4 / 5 题（80%）</div>
+            </div>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="row between" style="margin-bottom:5px"><span class="label" style="margin-bottom:0"><svg class="ic"><use href="#i-globe"/></svg>已核对来源 · 4 处</span><span class="tag green">覆盖率 80%</span></div>
+            <div class="src-list">
+              <div class="src-item"><span class="si-n">1</span><div class="si-m"><div class="si-t">TCP 三次握手 — 维基百科</div><div class="si-u">zh.wikipedia.org · 用于第 1、2 题</div></div><span class="src-badge">打开</span></div>
+              <div class="src-item"><span class="si-n">2</span><div class="si-m"><div class="si-t">RFC 9293 · Transmission Control Protocol</div><div class="si-u">datatracker.ietf.org · 用于第 2、3 题</div></div><span class="src-badge">打开</span></div>
+              <div class="src-item"><span class="si-n">3</span><div class="si-m"><div class="si-t">计算机网络（第 8 版）第 5 章</div><div class="si-u">教材摘录 · 用户上传要点</div></div><span class="src-badge">打开</span></div>
+              <div class="src-item"><span class="si-n">4</span><div class="si-m"><div class="si-t">【计网】三次握手 10 分钟讲透</div><div class="si-u">bilibili.com · 平台字幕</div></div><span class="src-badge">打开</span></div>
+            </div>
+          </div>
+          <div class="notice"><svg class="ic"><use href="#i-mag"/></svg><span><b>第 4 题未找到可核对出处：</b>已标记为“纯模型生成”，不计入来源覆盖率。</span></div>
+          <div class="grow"></div>
+          <div class="btn-row">
+            <button class="btn secondary sm" type="button">逐题回看（含来源）</button>
+            <button class="btn yellow sm" type="button">再闯一套</button>
+          </div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考；来源信息以原页面为准</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>报告来源清单（S-05）：</b>报告新增“已核对来源”清单与覆盖率；无来源题单独说明，不混入；来源可点开原页；覆盖率 ≥80% 为 M2 验收指标，统计由代码计算。</p>
+    </article>
+
+  </main>
+
+  <footer class="footer">
+    <h3>本套说明与下一步</h3>
+    <p>本页是 <b>M2 多源输入与检索 · 12 个页面状态</b>（一行三列、响应式；手机画布 360×760），沿用 01 设计规范与 proto.css，不启动任何小程序开发。覆盖 S-01 网页解析、S-02 文档上传、S-03 视频字幕、S-04 RAG 归纳、S-05 来源标注与降级。</p>
+    <ul>
+      <li>关键取舍：先解析、再确认要点、后出题；视频只取公开字幕；扫描件不做 OCR；RAG 失败不静默降质，必须让用户选择“继续纯模型 / 重新检索”。</li>
+      <li>页面节奏：多源首页 → 网页解析（正常 / 失败）→ 文档上传（正常 / 扫描件）→ 视频字幕（正常 / 无字幕）→ 要点确认 → 检索出题 → 来源题 → 降级提示 → 来源清单。</li>
+      <li>需你确认：① 是否保留 4 个来源 Tab 平铺，还是收敛成“文字 / 导入资料”两个入口；② 资料要点确认页是否作为必经步骤；③ 降级提示是否要在生成前拦一次（当前方案：拦一次）。</li>
+    </ul>
+    <div class="footer-nav">
+      <a href="./00-原型总览.html">← 返回 00 原型总览</a>
+      <a class="ghost" href="./03-M1-学习闭环.html">03 M1 学习闭环</a>
+      <a class="ghost" href="./05-P1P2-商业化与运营.html">下一套：05 P1/P2 商业化与运营 →</a>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

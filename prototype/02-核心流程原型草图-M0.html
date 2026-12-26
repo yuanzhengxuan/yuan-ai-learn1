@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 知识闯关 · 核心流程原型草图 M0（清爽校园漫画风 v0.2）</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --paper:#F7F4ED; --paper-2:#FFFFFF; --paper-3:#F0EBE0;
+    --ink:#2B2620; --ink-soft:#615A4D; --ink-faint:#948C7C;
+    --red:#E14B33; --red-deep:#B23A24;
+    --yellow:#F6C445; --blue:#3E7BFA; --blue-deep:#2A5FC7;
+    --green:#27A35F; --green-deep:#1B7A45;
+    --purple:#6E56CF; --orange:#F2761F; --pink:#F6A7BC;
+    --line:2px solid var(--ink);
+    --shadow:4px 4px 0 rgba(43,38,32,.16);
+    --shadow-sm:3px 3px 0 rgba(43,38,32,.14);
+    --font-display:"MiSans","HarmonyOS Sans SC","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+    --font-body:"MiSans","HarmonyOS Sans SC","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  }
+  body{
+    font-family:var(--font-body); color:var(--ink);
+    background-color:#F1EEE7;
+    background-image:
+      radial-gradient(circle at 4% 1%, rgba(246,196,69,.28) 0 150px, transparent 151px),
+      radial-gradient(circle at 96% 0%, rgba(62,123,250,.13) 0 200px, transparent 201px),
+      radial-gradient(circle at 50% 100%, rgba(225,75,51,.08) 0 260px, transparent 261px),
+      radial-gradient(rgba(43,38,32,.05) 1.3px, transparent 1.4px);
+    background-size:auto,auto,auto,24px 24px;
+    min-height:100vh; padding:26px 16px 70px;
+  }
+  a{color:inherit}
+  .wrap{max-width:1260px;margin:0 auto}
+
+  /* ---------- 通用小件 ---------- */
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border:2px solid var(--ink);border-radius:999px;font-family:var(--font-display);font-size:11.5px;font-weight:700;line-height:1.35;background:var(--yellow);box-shadow:2px 2px 0 rgba(43,38,32,.2);white-space:nowrap}
+  .tag.red{background:var(--red);color:#fff}
+  .tag.blue{background:var(--blue);color:#fff}
+  .tag.green{background:var(--green);color:#fff}
+  .tag.paper{background:var(--paper-2)}
+  .tag.purple{background:var(--purple);color:#fff}
+  .tag.rotate{transform:rotate(-2.5deg)}
+  .hl{background:linear-gradient(transparent 56%, var(--yellow) 56%);padding:0 2px}
+
+  /* ---------- 页头 ---------- */
+  .hero{position:relative;background:var(--paper-2);border:var(--line);border-radius:26px;box-shadow:var(--shadow);padding:24px 26px 22px;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-34px;top:-34px;width:190px;height:190px;border-radius:50%;background:radial-gradient(var(--red) 1.6px, transparent 1.8px);background-size:10px 10px;opacity:.24;transform:rotate(12deg)}
+  .hero-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .hero h1{font-family:var(--font-display);font-size:clamp(26px,3.8vw,40px);line-height:1.2;margin:14px 0 8px;position:relative;z-index:1}
+  .hero h1 em{font-style:normal;color:var(--red);text-shadow:2px 2px 0 rgba(43,38,32,.8)}
+  .hero p{max-width:900px;line-height:1.8;color:var(--ink-soft);font-size:14.5px;position:relative;z-index:1}
+  .flow-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 0;font-family:var(--font-display);font-size:13.5px;position:relative;z-index:1}
+  .flow-strip .node{background:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;box-shadow:2px 2px 0 rgba(43,38,32,.2)}
+  .flow-strip .node.red{background:var(--red);color:#fff}
+  .flow-strip .node.yellow{background:var(--yellow)}
+  .flow-strip .arr{color:var(--ink-faint);font-weight:900}
+
+  /* ---------- 屏幕网格：一行三列、响应式 ---------- */
+  .grid-screens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 20px;align-items:start;margin-top:26px}
+  @media(max-width:1160px){.grid-screens{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:800px){.grid-screens{grid-template-columns:1fr}}
+  .screen-cell{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0}
+  .screen-label{display:flex;align-items:center;gap:7px;font-family:var(--font-display);font-size:16px;flex-wrap:wrap;justify-content:center;text-align:center}
+  .screen-label .n{background:var(--ink);color:#fff;border-radius:8px;font-size:12px;padding:2px 7px;letter-spacing:.5px}
+  .note{width:360px;max-width:100%;font-size:12px;line-height:1.65;color:var(--ink-soft);background:rgba(255,255,255,.82);border:2px dashed rgba(43,38,32,.35);border-radius:12px;padding:8px 11px}
+  .note b{color:var(--ink)}
+
+  /* ---------- 手机外框 ---------- */
+  .phone{
+    position:relative;width:360px;max-width:100%;height:760px;flex:none;
+    background:var(--paper);border:2px solid var(--ink);border-radius:34px;box-shadow:7px 7px 0 rgba(43,38,32,.15);
+    overflow:hidden;display:flex;flex-direction:column;color:var(--ink);
+  }
+  .sb{height:28px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11.5px;font-weight:700}
+  .sb .right{display:flex;gap:4px;align-items:center;font-size:9.5px;letter-spacing:1px}
+  .nav{height:42px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;padding:0 14px;font-family:var(--font-display);font-size:16px;letter-spacing:.5px}
+  .nav .back{position:absolute;left:12px;width:28px;height:28px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;background:#fff;font-size:15px;font-weight:900;font-family:var(--font-body);line-height:1}
+  .nav .capsule{position:absolute;right:10px;display:flex;align-items:center;gap:5px;border:2px solid rgba(43,38,32,.26);border-radius:999px;padding:3px 9px;font-size:10.5px;background:rgba(255,255,255,.72);font-family:var(--font-body);font-weight:700;letter-spacing:1px}
+  .body{flex:1;min-height:0;padding:8px 16px 4px;display:flex;flex-direction:column;gap:9px;overflow:hidden;font-size:14px}
+  .home-ind{flex:none;width:110px;height:5px;border-radius:999px;background:rgba(43,38,32,.22);margin:4px auto 7px}
+
+  /* ---------- 手机内组件 ---------- */
+  .card{background:var(--paper-2);border:2px solid var(--ink);border-radius:18px;box-shadow:3px 3px 0 rgba(43,38,32,.14);padding:12px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 16px;width:100%;flex:none;
+    border:2px solid var(--ink);border-radius:16px;font-family:var(--font-display);font-size:18px;font-weight:800;
+    box-shadow:4px 4px 0 rgba(43,38,32,.24);background:var(--red);color:#fff;letter-spacing:.5px}
+  .btn.secondary{background:var(--paper-2);color:var(--ink);text-shadow:none}
+  .btn.yellow{background:var(--yellow);color:var(--ink);text-shadow:none}
+  .btn.green{background:var(--green);color:#fff}
+  .btn.disabled{background:#E3DDD1;color:#8F8778;box-shadow:2px 2px 0 #8F8778;border-color:#8F8778;text-shadow:none}
+  .btn.sm{height:40px;font-size:15px;border-radius:13px;box-shadow:3px 3px 0 rgba(43,38,32,.14)}
+  .opt{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border:2px solid var(--ink);border-radius:14px;background:var(--paper-2);box-shadow:2px 2px 0 rgba(43,38,32,.16);font-size:13.5px;line-height:1.45;position:relative}
+  .opt + .opt{margin-top:7px}
+  .opt .key{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:8px;display:grid;place-items:center;font-family:var(--font-display);font-size:14px;background:#fff}
+  .opt.selected{background:#FBEFC8}
+  .opt.selected .key{background:var(--yellow)}
+  .opt.correct{background:#E3F6EA;border-color:var(--green-deep);box-shadow:2.5px 2.5px 0 var(--green-deep)}
+  .opt.correct .key{background:var(--green);color:#fff}
+  .opt.wrong{background:#FBE7E3;border-color:var(--red-deep);box-shadow:2.5px 2.5px 0 var(--red-deep)}
+  .opt.wrong .key{background:var(--red);color:#fff}
+  .opt .mark{margin-left:auto;flex:none;font-family:var(--font-display);font-size:16px;font-weight:700}
+  .opt.correct .mark{color:var(--green-deep)}
+  .opt.wrong .mark{color:var(--red-deep)}
+  .opt .you{display:inline-block;font-size:10px;font-weight:700;border:1.5px solid currentColor;border-radius:6px;padding:0 4px;margin-left:4px;vertical-align:1px}
+  .steps{display:flex;gap:5px;align-items:center}
+  .step{width:24px;height:9px;border:2px solid var(--ink);border-radius:999px;background:#fff}
+  .step.done{background:var(--green)}
+  .step.now{background:var(--yellow)}
+  .bar{height:13px;border:2px solid var(--ink);border-radius:999px;background:#fff;overflow:hidden}
+  .bar > i{display:block;height:100%;width:58%;background:repeating-linear-gradient(45deg,var(--yellow) 0 9px,#F8D98B 9px 18px);border-right:2px solid var(--ink)}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-size:12px;font-weight:700;box-shadow:2px 2px 0 rgba(43,38,32,.2)}
+  .chip.on{background:var(--yellow)}
+  .chip.blue.on{background:#DCE9FF}
+  .bubble{position:relative;background:#fff;border:2px solid var(--ink);border-radius:13px;padding:6px 9px;font-size:11.5px;line-height:1.5;box-shadow:2px 2px 0 rgba(43,38,32,.2);display:inline-block;max-width:230px}
+  .bubble::after{content:"";position:absolute;left:16px;bottom:-7px;width:11px;height:11px;background:#fff;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
+  .bubble.yellow{background:#FCF3D4}
+  .bubble.yellow::after{background:#FCF3D4}
+  .bubble.red{background:#FAE7E2;border-color:var(--red-deep);box-shadow:2px 2px 0 var(--red-deep);color:var(--red-deep)}
+  .bubble.red::after{background:#FAE7E2;border-color:var(--red-deep)}
+  .sfx{display:inline-block;font-family:var(--font-display);font-size:22px;font-weight:900;color:var(--red);text-shadow:1.5px 1.5px 0 rgba(43,38,32,.8);transform:rotate(-6deg);letter-spacing:1.5px}
+  .sfx.blue{color:var(--blue)}
+  .sfx.green{color:var(--green)}
+  .stamp{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--red-deep);color:var(--red-deep);border-radius:7px;padding:1px 7px;font-family:var(--font-display);font-size:10.5px;transform:rotate(-3deg);background:#FCF1EE}
+  .stamp.blue{border-color:var(--blue-deep);color:var(--blue-deep);background:#EFF5FF}
+  .disclaimer{font-size:10.5px;color:var(--ink-faint);text-align:center;line-height:1.4}
+  .mascot svg{display:block}
+  .row{display:flex;align-items:center;gap:8px}
+  .between{justify-content:space-between}
+  .grow{flex:1;min-height:0}
+  .muted{color:var(--ink-soft)}
+  .tiny{font-size:11px;line-height:1.5;color:var(--ink-soft)}
+  .label{font-family:var(--font-display);font-size:13px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+  .field{border:2px solid var(--ink);border-radius:16px;background:#fff;padding:10px 12px;box-shadow:3px 3px 0 rgba(43,38,32,.14);font-size:14px;line-height:1.55;flex:none}
+  .field .ph{color:#A89E8C}
+  .field .count{display:block;text-align:right;font-size:10.5px;color:var(--ink-faint);margin-top:2px}
+  .field.error{border-color:var(--red-deep);box-shadow:3px 3px 0 var(--red-deep);background:#FAF1ED}
+  .err-line{display:flex;align-items:center;gap:5px;color:var(--red-deep);font-size:11.5px;font-weight:700;line-height:1.45}
+  .q-stem{font-size:15.5px;font-weight:700;line-height:1.55}
+  .q-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .timer{display:inline-flex;align-items:center;gap:4px;font-family:var(--font-display);font-size:12px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:2px 9px;box-shadow:2px 2px 0 rgba(43,38,32,.2)}
+  .result-banner{display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:14px;padding:8px 11px;font-family:var(--font-display);font-size:16px;box-shadow:2px 2px 0 rgba(43,38,32,.2);flex:none}
+  .result-banner.ok{background:#E3F6EA;border-color:var(--green-deep);box-shadow:2px 2px 0 var(--green-deep);color:var(--green-deep)}
+  .result-banner.bad{background:#FBE7E3;border-color:var(--red-deep);box-shadow:2px 2px 0 var(--red-deep);color:var(--red-deep)}
+  .result-banner .ico{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:900;flex:none}
+  .result-banner.ok .ico{background:var(--green)}
+  .result-banner.bad .ico{background:var(--red)}
+  .result-banner small{font-family:var(--font-body);font-size:10.5px;font-weight:600;opacity:.85;display:block;line-height:1.3}
+  .explain{border:2px solid var(--ink);border-radius:16px;background:#FFFFFF;padding:10px 12px;box-shadow:3px 3px 0 rgba(43,38,32,.14);flex:none}
+  .explain .h{font-family:var(--font-display);font-size:13.5px;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .explain p{font-size:12.5px;line-height:1.65;color:#4A4337}
+  .dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(43,38,32,.16) 1px, transparent 1.2px);background-size:8px 8px;opacity:.5}
+  .confetti{position:absolute;font-family:var(--font-display);color:var(--red);font-size:18px;font-weight:900}
+  .list-check{display:flex;flex-direction:column;gap:7px;margin-top:2px}
+  .list-check .li{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.4}
+  .list-check .dot{width:20px;height:20px;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#fff;flex:none}
+  .list-check .li.done .dot{background:var(--green);color:#fff}
+  .list-check .li.now .dot{background:var(--yellow)}
+  .list-check .li.todo{color:var(--ink-faint)}
+  .summary-list{display:flex;flex-direction:column;gap:8px}
+  .summary-list .s{display:flex;gap:8px;font-size:12.5px;line-height:1.6}
+  .summary-list .s b{flex:none;width:20px;height:20px;border-radius:50%;background:var(--yellow);border:2px solid var(--ink);display:grid;place-items:center;font-family:var(--font-display);font-size:11px;margin-top:1px}
+  .q-item{border:2px solid var(--ink);border-radius:14px;padding:8px 10px;background:#fff;box-shadow:2px 2px 0 rgba(43,38,32,.2);font-size:12px;line-height:1.5}
+  .q-item + .q-item{margin-top:7px}
+  .q-item.ok{border-color:var(--green-deep);box-shadow:2px 2px 0 var(--green-deep)}
+  .q-item.bad{border-color:var(--red-deep);box-shadow:2px 2px 0 var(--red-deep);background:#FBF4F1}
+  .q-item .t{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px}
+  .q-item .t .st{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;flex:none}
+  .q-item.ok .t .st{background:var(--green)}
+  .q-item.bad .t .st{background:var(--red)}
+  .q-item .d{margin-top:4px;color:var(--ink-soft);font-size:11.5px;line-height:1.55}
+  .stat{flex:1;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:8px 6px;text-align:center;box-shadow:2px 2px 0 rgba(43,38,32,.2)}
+  .stat b{display:block;font-family:var(--font-display);font-size:20px;line-height:1.15}
+  .stat span{font-size:10.5px;color:var(--ink-soft)}
+
+  /* ---------- 页脚 ---------- */
+  .footer{margin-top:38px;background:var(--ink);color:#F7F4ED;border-radius:24px;padding:20px 24px;box-shadow:var(--shadow)}
+  .footer h3{font-family:var(--font-display);font-size:21px;margin-bottom:8px;color:var(--yellow)}
+  .footer p,.footer li{font-size:13px;line-height:1.8;color:#D9D2C2}
+  .footer ul{padding-left:20px;margin-top:6px}
+  .footer a:not(.back-link){color:var(--yellow)}
+  .back-link{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:7px 15px;font-family:var(--font-display);font-size:14px;text-decoration:none;box-shadow:3px 3px 0 rgba(43,38,32,.3)}
+</style>
+</head>
+<body>
+
+<!-- ============ 原创吉祥物 SVG 符号 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="m-happy" viewBox="0 0 120 132">
+      <path d="M32 116 Q29 90 44 81 L76 81 Q91 90 88 116 Z" fill="#3E7BFA" stroke="#2B2620" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M42 83 L78 83 L69 99 L60 89 L51 99 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="25" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <circle cx="95" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <ellipse cx="60" cy="49" rx="35" ry="32" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <path d="M33 38 L28 20 L41 29 L46 11 L56 25 L63 7 L70 25 L82 13 L84 31 L91 25 L88 43" fill="none" stroke="#2B2620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <ellipse cx="38" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <ellipse cx="82" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <path d="M44 48 q6 -9 12 0" fill="none" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+      <path d="M64 48 q6 -9 12 0" fill="none" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+      <path d="M46 61 Q60 80 74 61 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M24 106 L12 96 M96 106 L108 96" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="m-shock" viewBox="0 0 120 132">
+      <path d="M32 116 Q29 90 44 81 L76 81 Q91 90 88 116 Z" fill="#3E7BFA" stroke="#2B2620" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M42 83 L78 83 L69 99 L60 89 L51 99 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="25" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <circle cx="95" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <ellipse cx="60" cy="49" rx="35" ry="32" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <path d="M33 38 L28 20 L41 29 L46 11 L56 25 L63 7 L70 25 L82 13 L84 31 L91 25 L88 43" fill="none" stroke="#2B2620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <ellipse cx="38" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <ellipse cx="82" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <circle cx="50" cy="47" r="6" fill="#2B2620"/><circle cx="48" cy="45" r="2" fill="#fff"/>
+      <circle cx="70" cy="47" r="6" fill="#2B2620"/><circle cx="68" cy="45" r="2" fill="#fff"/>
+      <ellipse cx="60" cy="66" rx="8" ry="10" fill="#E14B33" stroke="#2B2620" stroke-width="3.5"/>
+      <path d="M96 22 q8 10 0 16 q-8 -6 0 -16" fill="#3E7BFA" stroke="#2B2620" stroke-width="2.5"/>
+      <path d="M24 106 L12 112 M96 106 L108 112" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="m-think" viewBox="0 0 120 132">
+      <path d="M32 116 Q29 90 44 81 L76 81 Q91 90 88 116 Z" fill="#3E7BFA" stroke="#2B2620" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M42 83 L78 83 L69 99 L60 89 L51 99 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="25" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <circle cx="95" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <ellipse cx="60" cy="49" rx="35" ry="32" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <path d="M33 38 L28 20 L41 29 L46 11 L56 25 L63 7 L70 25 L82 13 L84 31 L91 25 L88 43" fill="none" stroke="#2B2620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M98 32 L112 20" stroke="#F6C445" stroke-width="8" stroke-linecap="round"/>
+      <path d="M98 32 L112 20" stroke="#2B2620" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 6"/>
+      <ellipse cx="38" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <ellipse cx="82" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <circle cx="51" cy="45" r="4.5" fill="#2B2620"/><circle cx="72" cy="45" r="4.5" fill="#2B2620"/>
+      <path d="M52 65 Q60 69 68 63" fill="none" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+      <path d="M24 106 L14 100 M96 106 L106 100" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="m-cheer" viewBox="0 0 120 132">
+      <path d="M32 116 Q29 90 44 81 L76 81 Q91 90 88 116 Z" fill="#3E7BFA" stroke="#2B2620" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M42 83 L78 83 L69 99 L60 89 L51 99 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="25" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <circle cx="95" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <ellipse cx="60" cy="49" rx="35" ry="32" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <path d="M33 38 L28 20 L41 29 L46 11 L56 25 L63 7 L70 25 L82 13 L84 31 L91 25 L88 43" fill="none" stroke="#2B2620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <ellipse cx="38" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <ellipse cx="82" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <path d="M44 48 q6 -9 12 0" fill="none" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="70" cy="47" r="4.5" fill="#2B2620"/>
+      <path d="M46 61 Q60 80 74 61 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M22 112 L6 84 M14 98 L4 96 M16 94 L24 86" stroke="#2B2620" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M98 112 L114 84 M106 98 L116 96 M104 94 L96 86" stroke="#2B2620" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <!-- 小闯 · 翻书 / 生成中 -->
+    <symbol id="m-read" viewBox="0 0 120 132">
+      <path d="M32 116 Q29 90 44 81 L76 81 Q91 90 88 116 Z" fill="#3E7BFA" stroke="#2B2620" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M42 83 L78 83 L69 99 L60 89 L51 99 Z" fill="#E14B33" stroke="#2B2620" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="25" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <circle cx="95" cy="52" r="7" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <ellipse cx="60" cy="49" rx="35" ry="32" fill="#FFFFFF" stroke="#2B2620" stroke-width="4"/>
+      <path d="M33 38 L28 20 L41 29 L46 11 L56 25 L63 7 L70 25 L82 13 L84 31 L91 25 L88 43" fill="none" stroke="#2B2620" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <ellipse cx="38" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <ellipse cx="82" cy="61" rx="6" ry="4" fill="#F6A7BC" opacity=".85"/>
+      <path d="M46 52 q5 4 10 0" fill="none" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+      <path d="M64 52 q5 4 10 0" fill="none" stroke="#2B2620" stroke-width="4" stroke-linecap="round"/>
+      <path d="M52 66 Q60 70 68 66" fill="none" stroke="#2B2620" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M28 110 L28 92 Q44 83 60 91 Q76 83 92 92 L92 110 Q76 101 60 109 Q44 101 28 110 Z" fill="#FFFFFF" stroke="#2B2620" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M60 91 L60 109" stroke="#2B2620" stroke-width="3" stroke-linecap="round"/>
+      <path d="M36 96 Q44 92 52 96 M68 96 Q76 92 84 96" fill="none" stroke="#2B2620" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-top">
+      <span class="tag red rotate">AI 知识闯关 · UI 原型草图</span>
+      <span class="tag blue">M0 核心流程 · 15 个页面状态</span>
+      <span class="tag paper">v0.2 · 配色字体重构 · 待人工确认 · 未启动开发</span>
+    </div>
+    <h1>核心流程草图：<em>输入 → 出题 → 闯关 → 成绩单</em></h1>
+    <p>清爽校园漫画风：暖纸灰底 + 2px 墨线 + 浅墨硬投影 + 红笔批改色 + 原创同桌“小闯”。<b>v0.2 按反馈重构了配色与字体</b>（底色降饱和、统一系统粗黑体、描边 3px→2px、投影改浅墨），业务流程、信息架构与三列布局保持不变，未启动开发。</p>
+    <div class="flow-strip">
+      <span class="node">01 输入</span><span class="arr">→</span>
+      <span class="node yellow">02 生成中</span><span class="arr">→</span>
+      <span class="node">03 逐题作答</span><span class="arr">→</span>
+      <span class="node">04 成绩单</span><span class="arr">→</span>
+      <span class="node">05 知识总结</span><span class="arr">→</span>
+      <span class="node">06 逐题回看</span>
+      <span class="arr" style="margin-left:6px">｜ 异常分支：</span>
+      <span class="node red">校验报错</span><span class="node red">超时翻车</span><span class="node red">题量不足 3/5</span><span class="node red">总结兜底</span>
+    </div>
+  </header>
+
+  <main class="grid-screens">
+
+    <!-- ============ 01 输入页 · 初始态 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">01</span>输入页 · 初始态</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>AI 知识闯关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between" style="align-items:flex-end">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span class="tag rotate" style="align-self:flex-start">课间 10 分钟 · 来一关</span>
+              <div class="bubble yellow">今天想学点啥？一句话就行！</div>
+            </div>
+            <div class="mascot"><svg width="86" height="94" viewBox="0 0 120 132"><use href="#m-happy"/></svg></div>
+          </div>
+          <div style="font-family:var(--font-display);font-size:27px;line-height:1.25;letter-spacing:.5px">今天想学<span class="hl">点啥</span>？</div>
+          <div class="field">
+            <span class="ph">比如：TCP 三次握手为什么可靠？<br>一句话、一段话都行～</span>
+            <span class="count">0 / 500</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span class="chip">TCP 三次握手</span><span class="chip">光合作用</span><span class="chip">唐朝诗人</span>
+          </div>
+          <div>
+            <div class="label">难度 <span class="tiny" style="font-family:var(--font-body);font-weight:400">（不选默认中等）</span></div>
+            <div style="display:flex;gap:7px">
+              <span class="chip">基础</span><span class="chip on">中等</span><span class="chip">进阶</span>
+            </div>
+          </div>
+          <div>
+            <div class="label">题量 <span class="tiny" style="font-family:var(--font-body);font-weight:400">（不选默认 5 题）</span></div>
+            <div style="display:flex;gap:7px">
+              <span class="chip blue on">5 题</span><span class="chip blue">10 题</span>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">开始闯关！</button>
+          <div class="tiny" style="text-align:center">30 秒开闯 · 不用登录 · 不满意随时换题</div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>初始态：</b>一屏完成输入（不搞分步向导）；难度 / 题量有默认值，不强迫设置；底部“开始闯关”是唯一主按钮。示例主题 chip 点击后填入输入框。</p>
+    </article>
+
+    <!-- ============ 02 输入页 · 填写完成 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">02</span>输入页 · 填写完成</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>AI 知识闯关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div style="font-family:var(--font-display);font-size:27px;line-height:1.25;letter-spacing:.5px">今天想学<span class="hl">点啥</span>？</div>
+          <div class="field" style="border-color:var(--ink)">
+            TCP 三次握手为什么可靠？
+            <span class="count">13 / 500</span>
+          </div>
+          <div class="tiny" style="display:flex;align-items:center;gap:5px"><span>✅</span> 字数合适，可以开闯了</div>
+          <div>
+            <div class="label">难度</div>
+            <div style="display:flex;gap:7px">
+              <span class="chip">基础</span><span class="chip on">中等</span><span class="chip">进阶</span>
+            </div>
+          </div>
+          <div>
+            <div class="label">题量</div>
+            <div style="display:flex;gap:7px">
+              <span class="chip blue on">5 题</span><span class="chip blue">10 题</span>
+            </div>
+          </div>
+          <div class="card" style="display:flex;align-items:center;gap:10px;background:#FCF3D4">
+            <div class="mascot"><svg width="52" height="58" viewBox="0 0 120 132"><use href="#m-cheer"/></svg></div>
+            <div style="font-size:12px;line-height:1.55"><b style="font-family:var(--font-display);font-size:14px">就冲这题，走起！</b><br>AI 会出 5 道单选 + 判断题，答完立刻讲。</div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">开始闯关！</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>填写完成：</b>输入框有内容、校验通过；难度“中等”、题量“5 题”高亮；主按钮可点 → 带 requestId 调 <b>POST /quiz/start</b>，跳生成中页。</p>
+    </article>
+
+    <!-- ============ 03 输入页 · 校验报错 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">03</span>输入页 · 校验报错</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>AI 知识闯关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div style="font-family:var(--font-display);font-size:27px;line-height:1.25;letter-spacing:.5px">今天想学<span class="hl">点啥</span>？</div>
+          <div class="field error">
+            !!!!
+            <span class="count">4 / 500</span>
+          </div>
+          <div class="err-line"><span>✏️</span> 先写点想学的内容吧，纯符号可不算数哦～</div>
+          <div class="row" style="align-items:flex-end;margin-top:2px">
+            <div class="bubble red">别闹，写点真东西～<br>一句话就行，比如“光合作用”。</div>
+            <div class="mascot"><svg width="72" height="79" viewBox="0 0 120 132"><use href="#m-shock"/></svg></div>
+          </div>
+          <div>
+            <div class="label">难度</div>
+            <div style="display:flex;gap:7px">
+              <span class="chip">基础</span><span class="chip on">中等</span><span class="chip">进阶</span>
+            </div>
+          </div>
+          <div>
+            <div class="label">题量</div>
+            <div style="display:flex;gap:7px">
+              <span class="chip blue on">5 题</span><span class="chip blue">10 题</span>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">开始闯关！</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>校验报错：</b>空值 / 纯符号 / 超 500 字 → 输入框变红 + 气泡说清“怎么改”，<b>不发请求</b>；用户改完后错误态自动消失，原输入保留。</p>
+    </article>
+
+    <!-- ============ 04 生成中页 · 正常 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">04</span>生成中页 · 正常</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>正在出题</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="position:relative">
+          <div class="dots"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px;position:relative">
+            <span class="sfx blue" style="transform:rotate(-4deg);font-size:19px">哗啦哗啦…</span>
+            <div class="mascot"><svg width="128" height="140" viewBox="0 0 120 132"><use href="#m-read"/></svg></div>
+            <div style="font-family:var(--font-display);font-size:25px;margin-top:4px;letter-spacing:.5px">AI 正在翻书…</div>
+            <div class="tiny">别催，通常 10–20 秒就好</div>
+          </div>
+          <div class="bar" style="margin-top:6px"><i></i></div>
+          <div class="row between tiny"><span>已用时 00:08</span><span>5 题 · 中等</span></div>
+          <div class="card" style="padding:11px 13px">
+            <div class="list-check">
+              <div class="li done"><span class="dot">✓</span>拆解你的主题</div>
+              <div class="li now"><span class="dot">●</span>AI 正在出题、写解析</div>
+              <div class="li todo"><span class="dot">3</span>检查答案唯一、去掉凑数选项</div>
+              <div class="li todo"><span class="dot">4</span>打乱选项顺序，排好关卡</div>
+            </div>
+          </div>
+          <div class="bubble yellow" style="align-self:center">先退出去逛逛？进度会留着，回来接着看～</div>
+          <div class="grow"></div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>生成中：</b>进度条是“定时文案”不是真实进度；超过 6s 切文案；客户端 45s 看门狗；点左上角 × 可离开（输入 / requestId 已存本地，回来能接着看）。</p>
+    </article>
+
+    <!-- ============ 05 生成中页 · 超时 / 失败 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">05</span>生成中页 · 超时 / 失败</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>正在出题</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="position:relative;align-items:stretch">
+          <div class="dots"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;position:relative">
+            <span class="sfx" style="transform:rotate(4deg)">翻车了！</span>
+            <div class="mascot"><svg width="124" height="136" viewBox="0 0 120 132"><use href="#m-shock"/></svg></div>
+            <div style="font-family:var(--font-display);font-size:24px;margin-top:4px">这次没生成出来</div>
+            <div class="tiny" style="text-align:center">可能是网络开小差，或者等太久了</div>
+          </div>
+          <div class="card" style="background:#FCF3D4">
+            <div style="font-size:12.5px;line-height:1.7">
+              <div>· 你写的内容还在：<b>“TCP 三次握手为什么可靠？”</b></div>
+              <div>· 点下面“再试一次”，不用重新填</div>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">再试一次</button>
+          <button class="btn secondary" type="button">返回修改</button>
+          <div class="tiny" style="text-align:center">问题编号 req-8f2a · 反馈时带上它</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>超时 / 失败：</b>LLM 超时、429/5xx、解析失败重试后仍失败，或客户端 45s 看门狗触发。“再试一次”带新 requestId 重建会话，输入保留。</p>
+    </article>
+
+    <!-- ============ 06 生成中页 · 部分合格 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">06</span>生成中页 · 部分合格（3/5）</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>题目出炉啦</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:6px">
+            <span class="sfx green" style="transform:rotate(-3deg);font-size:19px">挑好了！</span>
+            <div class="mascot"><svg width="112" height="122" viewBox="0 0 120 132"><use href="#m-happy"/></svg></div>
+            <div style="font-family:var(--font-display);font-size:23px;margin-top:4px">5 题里挑出 3 道好题</div>
+            <div class="tiny" style="text-align:center">另外 2 道没通过检查，就不拿来凑数了</div>
+          </div>
+          <div class="card">
+            <div class="row between" style="margin-bottom:6px"><span style="font-family:var(--font-display);font-size:14px">生成 3 / 5 题</span><span class="tag green">按实际题量继续</span></div>
+            <div class="bar"><i style="width:60%"></i></div>
+            <div class="row" style="margin-top:9px;flex-wrap:wrap;gap:6px">
+              <span class="tag paper">单选 · 2 道</span><span class="tag paper">判断 · 1 道</span><span class="tag paper">解析齐全</span>
+            </div>
+          </div>
+          <div class="bubble yellow" style="align-self:center">题不在多，好用就行！</div>
+          <div class="grow"></div>
+          <button class="btn yellow" type="button">开始答题（3 题）→</button>
+          <button class="btn secondary sm" type="button">换一批试试</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>部分合格：</b>valid 1..count-1 时继续，不虚构补齐；界面显示「生成 3/5 题」；只有 0 题合格才报错重试。</p>
+    </article>
+
+    <!-- ============ 07 答题页 · 未作答 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">07</span>答题页 · 未作答</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>第 2 / 5 关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div class="steps"><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span><span class="step"></span></div>
+            <span class="timer">⏱ 00:24</span>
+          </div>
+          <div class="card">
+            <div class="q-meta"><span class="tag red">单选</span><span class="tag paper">中等</span><span class="tag paper">第 2 题</span></div>
+            <div class="q-stem" style="margin-top:8px">TCP 三次握手为什么能保证可靠传输？</div>
+          </div>
+          <div class="opt"><span class="key">A</span><span>把三次握手换成两次，也能保证可靠</span></div>
+          <div class="opt"><span class="key">B</span><span>双方确认了各自的收发能力，并同步了初始序列号</span></div>
+          <div class="opt"><span class="key">C</span><span>三次握手主要是为了防止服务器宕机</span></div>
+          <div class="opt"><span class="key">D</span><span>三次握手是为了给数据加密</span></div>
+          <div class="grow"></div>
+          <button class="btn disabled" type="button">选一个答案</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>未作答：</b>单题单屏；顶部关卡格子 + 计时；4 个选项卡片；未选时提交按钮置灰不可点。答案与解析仅服务端持有，接口不下发。</p>
+    </article>
+
+    <!-- ============ 08 答题页 · 已选待提交 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">08</span>答题页 · 已选待提交</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>第 2 / 5 关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div class="steps"><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span><span class="step"></span></div>
+            <span class="timer">⏱ 00:31</span>
+          </div>
+          <div class="card">
+            <div class="q-meta"><span class="tag red">单选</span><span class="tag paper">中等</span><span class="tag paper">第 2 题</span></div>
+            <div class="q-stem" style="margin-top:8px">TCP 三次握手为什么能保证可靠传输？</div>
+          </div>
+          <div class="opt"><span class="key">A</span><span>把三次握手换成两次，也能保证可靠</span></div>
+          <div class="opt selected"><span class="key">B</span><span>双方确认了各自的收发能力，并同步了初始序列号</span></div>
+          <div class="opt"><span class="key">C</span><span>三次握手主要是为了防止服务器宕机</span></div>
+          <div class="opt"><span class="key">D</span><span>三次握手是为了给数据加密</span></div>
+          <div class="row" style="align-items:flex-end;justify-content:flex-end;gap:4px">
+            <div class="bubble yellow" style="max-width:190px">确定选 B？提交后不能改哦</div>
+            <div class="mascot"><svg width="46" height="51" viewBox="0 0 120 132"><use href="#m-think"/></svg></div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">就选它，提交！</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>已选待提交：</b>选中项黄底 + 粗描边 + 钥匙变黄；可改选；提交按钮变红可点 → <b>POST /quiz/{id}/answer</b>（带 elapsedMs）。</p>
+    </article>
+
+    <!-- ============ 09 答题页 · 答对反馈 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">09</span>答题页 · 答对反馈</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>第 2 / 5 关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div class="steps"><span class="step done"></span><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span></div>
+            <span class="timer">⏱ 00:36</span>
+          </div>
+          <div class="card" style="padding:10px 12px">
+            <div class="q-meta"><span class="tag red">单选</span><span class="tag paper">第 2 题</span></div>
+            <div class="q-stem" style="margin-top:6px;font-size:14.5px">TCP 三次握手为什么能保证可靠传输？</div>
+          </div>
+          <div class="opt"><span class="key">A</span><span>把三次握手换成两次，也能保证可靠</span></div>
+          <div class="opt correct"><span class="key">B</span><span>双方确认了各自的收发能力，并同步了初始序列号 <span class="you">你的答案</span></span><span class="mark">✓</span></div>
+          <div class="opt"><span class="key">C</span><span>三次握手主要是为了防止服务器宕机</span></div>
+          <div class="opt"><span class="key">D</span><span>三次握手是为了给数据加密</span></div>
+          <div class="result-banner ok"><span class="ico">✓</span><span>漂亮！答对了<small>这题拿捏了，继续冲</small></span></div>
+          <div class="explain">
+            <div class="h"><span>💡</span>为啥对？<span class="tag purple" style="margin-left:auto">知识点 · 三次握手</span></div>
+            <p>三次握手让双方都确认了彼此的发送和接收能力，并同步初始序列号（ISN）；少一次，服务器就无法确认客户端收到了自己的 SYN-ACK。</p>
+          </div>
+          <div class="grow"></div>
+          <button class="btn yellow" type="button">下一关 →</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>答对反馈：</b>提交后 ≤1.5s 出结果（无 LLM 调用，解析已预生成）；正确项绿底 + ✓；展示“为啥对”+ 知识点；底部按钮变“下一关 →”。</p>
+    </article>
+
+    <!-- ============ 10 答题页 · 答错反馈 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">10</span>答题页 · 答错反馈</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>第 2 / 5 关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div class="steps"><span class="step done"></span><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span></div>
+            <span class="timer">⏱ 00:44</span>
+          </div>
+          <div class="card" style="padding:10px 12px">
+            <div class="q-meta"><span class="tag red">单选</span><span class="tag paper">第 2 题</span></div>
+            <div class="q-stem" style="margin-top:6px;font-size:14.5px">TCP 三次握手为什么能保证可靠传输？</div>
+          </div>
+          <div class="opt"><span class="key">A</span><span>把三次握手换成两次，也能保证可靠</span></div>
+          <div class="opt correct"><span class="key">B</span><span>双方确认了各自的收发能力，并同步了初始序列号</span><span class="mark">✓</span></div>
+          <div class="opt wrong"><span class="key">C</span><span>三次握手主要是为了防止服务器宕机 <span class="you">你的答案</span></span><span class="mark">✗</span></div>
+          <div class="opt"><span class="key">D</span><span>三次握手是为了给数据加密</span></div>
+          <div class="result-banner bad"><span class="ico">✗</span><span>啊这…差一点点<small>别急，看看错在哪</small></span></div>
+          <div class="explain">
+            <div class="h"><span>🔍</span>错因在这：<span class="tag purple" style="margin-left:auto">知识点 · 三次握手</span></div>
+            <p>三次握手的关键不是“确认对方在线”，而是双方都确认自己的发送 / 接收能力，并同步初始序列号（ISN）；只握手两次，服务器无法确认客户端收到了自己的 SYN-ACK。</p>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">记住了，下一关 →</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>答错反馈：</b>错选项红底 + ✗，正确答案同时标绿 + ✓（不只告诉对错，必给错因）；文案不嘲讽用户；按钮“记住了，下一关 →”。</p>
+    </article>
+
+    <!-- ============ 11 答题页 · 最后一题 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">11</span>答题页 · 最后一题</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>第 5 / 5 关</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div class="steps"><span class="step done"></span><span class="step done"></span><span class="step done"></span><span class="step done"></span><span class="step now"></span></div>
+            <span class="timer">⏱ 01:12</span>
+          </div>
+          <div class="card">
+            <div class="q-meta"><span class="tag green">判断</span><span class="tag paper">中等</span><span class="tag paper">第 5 题</span></div>
+            <div class="q-stem" style="margin-top:8px">HTTP 404 表示服务器找不到请求的资源。</div>
+          </div>
+          <div class="opt selected"><span class="key">A</span><span>正确</span><span class="mark" style="color:var(--ink)">✓ 选它</span></div>
+          <div class="opt"><span class="key">B</span><span>错误</span></div>
+          <div class="row" style="align-items:flex-end;justify-content:flex-end;gap:4px;margin-top:4px">
+            <div class="bubble yellow" style="max-width:180px">最后一关，冲！答完就能看成绩单</div>
+            <div class="mascot"><svg width="52" height="58" viewBox="0 0 120 132"><use href="#m-cheer"/></svg></div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">交卷，看成绩单 →</button>
+          <div class="tiny" style="text-align:center">已答 4 题 · 就差这题</div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>最后一题：</b>判断题固定 A 正确 / B 错误；最后一题提交后按钮文案变为“交卷，看成绩单 →”；全部答完才允许调 <b>POST /quiz/{id}/report</b>。</p>
+    </article>
+
+    <!-- ============ 12 报告页 · 成绩单 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">12</span>报告页 · 成绩单</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>成绩单</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="card" style="position:relative;background:#F8D98B;padding:14px 14px 12px;overflow:hidden">
+            <span class="confetti" style="left:12px;top:8px;transform:rotate(-18deg)">✦</span>
+            <span class="confetti" style="right:96px;top:12px;color:var(--blue);transform:rotate(12deg)">✦</span>
+            <span class="confetti" style="right:16px;bottom:8px;color:var(--green);transform:rotate(24deg)">✦</span>
+            <div class="row between" style="align-items:flex-start">
+              <div>
+                <span class="tag rotate" style="background:#fff">闯关成功！</span>
+                <div style="font-family:var(--font-display);font-size:46px;line-height:1;margin-top:8px">80<span style="font-size:17px"> 分</span></div>
+                <div style="font-size:11.5px;color:#6E5A1E;margin-top:6px">TCP 三次握手为什么可靠？ · 中等 · 5 题</div>
+              </div>
+              <div class="mascot"><svg width="92" height="101" viewBox="0 0 120 132"><use href="#m-cheer"/></svg></div>
+            </div>
+            <div style="margin-top:6px"><span class="stamp" style="background:#fff">4 / 5 题正确</span></div>
+          </div>
+          <div class="row">
+            <div class="stat"><b>80%</b><span>正确率</span></div>
+            <div class="stat"><b>01:32</b><span>用时</span></div>
+            <div class="stat"><b>4 / 5</b><span>答对</span></div>
+          </div>
+          <div class="card">
+            <div class="label"><span>🎯</span>薄弱知识点 <span class="tiny" style="font-family:var(--font-body);font-weight:400">（按错题自动圈出）</span></div>
+            <div class="row" style="flex-wrap:wrap;gap:6px">
+              <span class="tag purple">三次握手的必要性 ×1</span>
+            </div>
+          </div>
+          <div class="bubble yellow" style="align-self:flex-start;margin-left:6px">别灰心，错题已经帮你圈出来啦～</div>
+          <div class="grow"></div>
+          <button class="btn" type="button">看知识总结 →</button>
+          <button class="btn secondary sm" type="button">逐题回看</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>成绩单：</b>正确率 / 用时 / 题量全部由代码计算；薄弱点 = 错题的 knowledgePoint 聚合（≤5 个）；主按钮看总结，次按钮逐题回看。</p>
+    </article>
+
+    <!-- ============ 13 报告页 · 知识总结 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">13</span>报告页 · 知识总结</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>知识总结</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row" style="align-items:flex-end;gap:6px">
+            <div class="mascot"><svg width="62" height="68" viewBox="0 0 120 132"><use href="#m-happy"/></svg></div>
+            <div class="bubble yellow" style="max-width:250px">帮你划好重点啦，下次别再掉坑～</div>
+          </div>
+          <div class="card">
+            <div class="label between" style="display:flex"><span><span>📌</span> 知识总结 · 4 条</span><span class="stamp">AI 总结</span></div>
+            <div class="summary-list">
+              <div class="s"><b>1</b><span>三次握手让双方确认收发能力，并同步初始序列号（ISN）。</span></div>
+              <div class="s"><b>2</b><span>缺少第三次握手，服务器无法确认客户端已收到自己的 SYN-ACK。</span></div>
+              <div class="s"><b>3</b><span>SYN 会消耗序列号，重传的 SYN 要按规则处理，避免旧连接串台。</span></div>
+              <div class="s"><b>4</b><span>下次复习重点：为什么两次不够、SYN 洪泛与半连接队列。</span></div>
+            </div>
+          </div>
+          <div class="card" style="padding:10px 12px">
+            <div class="label"><span>🎯</span>薄弱知识点</div>
+            <div class="row" style="flex-wrap:wrap;gap:6px"><span class="tag purple">三次握手的必要性 ×1</span></div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">再闯一套</button>
+          <button class="btn secondary sm" type="button">回到首页</button>
+          <div class="tiny" style="text-align:center">分享 / 保存长图将在 M1 开放</div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>知识总结：</b>≤5 条要点，每条 ≤60 字；总结由 LLM 生成，失败时规则兑底（见 15）；薄弱点由代码算，不靠模型；一页可读完。</p>
+    </article>
+
+    <!-- ============ 14 报告页 · 逐题回看 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">14</span>报告页 · 逐题回看</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>逐题回看</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row" style="gap:6px">
+            <span class="chip on">全部 5</span><span class="chip">答错 1</span>
+            <span class="tiny" style="margin-left:auto">从错题开始看 ↓</span>
+          </div>
+          <div class="q-item bad">
+            <div class="t"><span class="st">✗</span>2 · 单选 <span class="tag red" style="margin-left:auto">答错</span></div>
+            <div class="d"><b>TCP 三次握手为什么能保证可靠传输？</b><br>你的答案：C　正确答案：B</div>
+            <div class="d" style="border-top:2px dashed rgba(43,38,32,.2);margin-top:6px;padding-top:6px">解析：三次握手的关键是双方都确认自己的发送 / 接收能力，并同步初始序列号；两次不够。</div>
+            <div style="margin-top:6px"><span class="tag purple">知识点 · 三次握手</span></div>
+          </div>
+          <div class="q-item ok">
+            <div class="t"><span class="st">✓</span>1 · 单选 <span style="margin-left:auto;color:var(--green-deep);font-size:11px">答对</span></div>
+            <div class="d">你的答案 B · 正确答案 B · 用时 12s</div>
+          </div>
+          <div class="q-item ok">
+            <div class="t"><span class="st">✓</span>3 · 判断 <span style="margin-left:auto;color:var(--green-deep);font-size:11px">答对</span></div>
+            <div class="d">你的答案 A · 正确答案 A · 用时 18s</div>
+          </div>
+          <div class="q-item ok">
+            <div class="t"><span class="st">✓</span>4 · 单选 <span style="margin-left:auto;color:var(--green-deep);font-size:11px">答对</span></div>
+            <div class="d">你的答案 D · 正确答案 D · 用时 21s</div>
+          </div>
+          <div class="q-item ok">
+            <div class="t"><span class="st">✓</span>5 · 判断 <span style="margin-left:auto;color:var(--green-deep);font-size:11px">答对</span></div>
+            <div class="d">你的答案 A · 正确答案 A · 用时 16s</div>
+          </div>
+          <div class="tiny" style="text-align:center">已到底啦 · 共 5 题</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>逐题回看：</b>由 questions + answers 拼装（不冗余存储）；错题卡片展开显示题干 / 我的答案 / 正确答案 / 解析 / 知识点；答对题折叠显示摘要。</p>
+    </article>
+
+    <!-- ============ 15 报告页 · 低分 / 规则兑底 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">15</span>报告页 · 低分 / 规则兑底</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>成绩单</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="card" style="background:#E7F0FF;padding:14px">
+            <div class="row between" style="align-items:flex-start">
+              <div>
+                <span class="tag rotate" style="background:#fff">别灰心！</span>
+                <div style="font-family:var(--font-display);font-size:44px;line-height:1;margin-top:8px">40<span style="font-size:17px"> 分</span></div>
+                <div style="font-size:11.5px;color:#3D5273;margin-top:6px">TCP 三次握手为什么可靠？ · 中等 · 5 题</div>
+              </div>
+              <div class="mascot"><svg width="88" height="97" viewBox="0 0 120 132"><use href="#m-shock"/></svg></div>
+            </div>
+            <div style="margin-top:6px"><span class="stamp" style="background:#fff">2 / 5 题正确</span></div>
+          </div>
+          <div class="row">
+            <div class="stat"><b>40%</b><span>正确率</span></div>
+            <div class="stat"><b>02:10</b><span>用时</span></div>
+            <div class="stat"><b>2 / 5</b><span>答对</span></div>
+          </div>
+          <div class="card" style="background:#FCF3D4;padding:11px 12px">
+            <div class="row between" style="margin-bottom:6px"><span style="font-family:var(--font-display);font-size:14px">这次总结由规则生成</span><span class="stamp blue">规则兑底</span></div>
+            <div class="summary-list">
+              <div class="s"><b>1</b><span>本次共 5 题，答对 2 题，正确率 40%。</span></div>
+              <div class="s"><b>2</b><span>薄弱知识点：三次握手的必要性、SYN 洪泛与半连接队列。</span></div>
+            </div>
+            <div class="tiny" style="margin-top:6px">AI 总结这次没成功，但成绩统计不受影响。</div>
+          </div>
+          <div class="bubble yellow" style="align-self:flex-start;margin-left:6px">薄弱点已经帮你圈出来了，再来一局？</div>
+          <div class="grow"></div>
+          <button class="btn" type="button">再闯一套</button>
+          <button class="btn secondary sm" type="button">回到首页</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>低分 / 规则兑底：</b>LLM 总结重试仍失败 → summarySource=fallback，仍出报告；页面不显示“AI 失败”的冰冷报错，而是说明“规则版兑底，统计不受影响”。</p>
+    </article>
+
+  </main>
+
+  <footer class="footer">
+    <h3>说明与下一步</h3>
+    <p>本页是 <b>M0 核心流程草图 v0.2</b>（15 个页面状态，一行三列、响应式；手机画布 360×760，对应 375 宽小程序）。所有插画、贴纸均为 CSS / 内联 SVG 原创绘制，不含《漫画阿衰》原作素材。v0.2 仅重构配色与字体（底色降饱和、系统粗黑体、描边 3px→2px、投影改浅墨），结构与文案未变。</p>
+    <ul>
+      <li>待你确认：① 重构后的配色与字体（暖纸灰底 + 2px 墨线 + 浅墨投影 + 系统粗黑体）是否清爽易读；② 页面状态是否齐全（输入 3 态 / 生成中 3 态 / 答题 5 态 / 报告 4 态）；③ 是否继续输出 M1 学习闭环、M2 多源输入、P1/P2 商业化与运营套件。</li>
+      <li>确认后：按同一风格出全套 HTML 原型（每套一个文件），并可根据反馈微调色彩、文案、吉祥物与信息密度。</li>
+    </ul>
+    <a class="back-link" href="./01-设计风格与组件规范.html">← 返回配套：01-设计风格与组件规范.html</a>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Logs / Environment
+*.log
+.env
+.env.*
+!.env.example
+
+# Node / Taro
+node_modules/
+dist/
+.temp/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local runtime data
+*.local
+server/data/

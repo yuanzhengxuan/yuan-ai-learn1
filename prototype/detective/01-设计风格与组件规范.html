@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 知识闯关 · 设计风格与组件规范（名侦探柯南意境 · 结案手账 v0.4 清晰阅读版）</title>
+<link rel="stylesheet" href="./proto.css" />
+<style>
+  .wrap{max-width:1240px}
+  .guide-hero .hero-inner{min-height:246px;padding-right:280px}
+  .hero-art{position:absolute;right:18px;bottom:-6px;width:268px;z-index:2;filter:drop-shadow(0 10px 18px rgba(28,39,56,.12))}
+  .hero-art svg{display:block;width:100%;height:auto}
+  @media(max-width:1040px){.guide-hero .hero-inner{padding-right:26px}.hero-art{display:none}}
+  .hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}
+  .sec{margin-top:42px}
+  .sec-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .sec-no{font-family:var(--font-mono);font-size:12px;font-weight:700;background:var(--navy);color:#fff;border-radius:999px;padding:4px 11px;letter-spacing:.4px}
+  .sec-head h2{font-family:var(--font-editorial);font-size:clamp(22px,2.5vw,28px);font-weight:700;letter-spacing:.2px;color:var(--ink)}
+  .sec-head .sub{font-family:var(--font-body);font-size:12.5px;color:var(--ink-soft);font-weight:500}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media(max-width:980px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:660px){.grid3{grid-template-columns:1fr}}
+  .ref-card{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:16px;box-shadow:0 3px 12px rgba(28,39,56,.05);padding:17px 17px 15px;display:flex;flex-direction:column;gap:8px}
+  .ref-card h3{font-family:var(--font-display);font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink)}
+  .ref-card .num{font-family:var(--font-mono);font-size:10.5px;font-weight:700;background:var(--blue-pale);color:var(--navy-deep);border-radius:6px;padding:2px 7px}
+  .ref-card p{font-size:13px;line-height:1.75;color:var(--ink-soft)}
+  .ref-card .take{font-size:13px;line-height:1.75;color:var(--ink);background:var(--yellow-pale);border-left:3px solid #D7A64D;border-radius:0 8px 8px 0;padding:7px 10px}
+  .ref-card .take b{color:var(--yellow-deep);font-weight:700}
+  .ref-card .no{font-size:12.5px;line-height:1.7;color:var(--ink-faint)}
+  .ref-card .src{font-size:11px;line-height:1.6;color:var(--ink-faint);word-break:break-word}
+  .ref-card .src a{color:var(--navy);text-decoration:underline;text-underline-offset:2px}
+  .mood{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:18px;box-shadow:0 6px 18px rgba(28,39,56,.06);padding:22px;display:grid;grid-template-columns:1.06fr .94fr;gap:22px}
+  @media(max-width:880px){.mood{grid-template-columns:1fr}}
+  .mood h3{font-family:var(--font-editorial);font-size:22px;font-weight:700;margin-bottom:8px;color:var(--ink)}
+  .mood p{font-size:14px;line-height:1.85;color:var(--ink-soft)}
+  .mood p b{color:var(--ink)}
+  .mood ul{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:11px}
+  .mood li{font-size:13.5px;line-height:1.72;padding-left:20px;position:relative;color:var(--ink-soft)}
+  .mood li b{color:var(--ink);font-weight:700}
+  .mood li::before{content:"";position:absolute;left:2px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+  .mood .board{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;align-content:start}
+  .board-item{border:1px solid #DDD4C5;border-radius:12px;padding:11px 13px;font-family:var(--font-display);font-size:14px;font-weight:700;line-height:1.4;color:var(--ink);background:var(--paper-2)}
+  .board-item small{display:block;font-family:var(--font-body);font-size:11px;color:var(--ink-soft);margin-top:4px;font-weight:500;line-height:1.55}
+  .bi-1{background:#FBF7EF}.bi-2{background:#EDF2FA}.bi-3{background:#FBF0EE}.bi-4{background:#F2F7F4}.bi-5{background:#FAF0DD}.bi-6{background:linear-gradient(135deg,#2D4A7B,#1B3054);color:#fff;border-color:#1B3054}.bi-6 small{color:#D5DFF1}
+  .boundary{margin-top:15px;background:#FBF4E6;border:1px dashed #D8BE90;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.75;color:#5A492D}
+  .boundary b{color:var(--ink)}
+  .table-wrap{margin-top:16px;overflow-x:auto;background:var(--paper-2);border:1px solid #D9D0C0;border-radius:14px;padding:6px 14px;box-shadow:0 2px 10px rgba(28,39,56,.04)}
+  .meta-table,.type-table,.voice-table{width:100%;border-collapse:collapse;font-size:13px}
+  .meta-table th,.voice-table th{text-align:left;font-family:var(--font-body);font-size:12px;font-weight:700;padding:10px 10px 7px;color:var(--ink-soft);border-bottom:1px solid #E2DACD;white-space:nowrap}
+  .meta-table td,.voice-table td{padding:10px 10px;border-bottom:1px solid #EBE4D8;vertical-align:top;line-height:1.7;color:var(--ink-soft)}
+  .meta-table tr:last-child td,.voice-table tr:last-child td{border-bottom:0}
+  .meta-table td:first-child{font-weight:700;color:var(--ink);width:120px;white-space:nowrap}
+  .meta-table .k{font-family:var(--font-editorial);color:var(--red-deep);font-weight:700;width:150px}
+  .voice-table td:first-child{font-weight:700;color:var(--ink);width:128px;white-space:nowrap}
+  .voice-table .no{color:var(--ink-faint)}
+  .voice-table .yes{color:var(--ink);font-weight:600}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:12px}
+  .sw{border:1px solid #D9D0C0;border-radius:13px;overflow:hidden;background:var(--paper-2);box-shadow:0 2px 8px rgba(28,39,56,.04)}
+  .sw .c{height:62px;border-bottom:1px solid #E3DBCF;display:flex;align-items:flex-end;justify-content:flex-end;padding:7px 9px;font-family:var(--font-mono);font-size:10.5px;font-weight:700}
+  .sw .m{padding:8px 10px;font-size:11.5px;line-height:1.55;color:var(--ink-soft)}
+  .sw .m b{display:block;font-family:var(--font-body);font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:0}
+  .rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+  @media(max-width:900px){.rule-grid{grid-template-columns:1fr}}
+  .rule-card{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(28,39,56,.04)}
+  .rule-card h4{font-family:var(--font-display);font-size:15.5px;font-weight:700;margin-bottom:8px;color:var(--ink)}
+  .rule-card p,.rule-card li{font-size:12.5px;line-height:1.8;color:var(--ink-soft)}
+  .rule-card ul{padding-left:17px}
+  .rule-card li::marker{color:var(--red)}
+  .rule-card li b{color:var(--ink)}
+  .demo-row{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:11px}
+  .demo-box{border:1.5px solid #D5CCBC;border-radius:10px;padding:8px 13px;font-family:var(--font-body);font-size:13px;font-weight:600;background:var(--paper-2);color:var(--ink)}
+  .demo-box.shadow{box-shadow:0 4px 12px rgba(28,39,56,.10)}
+  .demo-box.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+  .demo-box.r-pill{border-radius:999px}
+  .demo-dots{background-image:radial-gradient(rgba(39,65,110,.18) 1px, transparent 1.2px);background-size:8px 8px;background-color:#F3EEE4}
+  .demo-ring{background:#FBF2DF;border-color:#C8983F;box-shadow:0 0 0 2px rgba(231,180,90,.20)}
+  .type-table td{padding:11px 10px;border-bottom:1px solid #EBE4D8;vertical-align:middle}
+  .type-table tr:last-child td{border-bottom:0}
+  .type-table td:first-child{width:180px;font-size:11.5px;color:var(--ink-soft);line-height:1.55}
+  .type-table td:last-child{width:210px;font-size:11.5px;color:var(--ink-soft);line-height:1.55}
+  .t-display{font-family:var(--font-editorial);font-weight:700;font-size:30px;line-height:1.28;color:var(--ink)}
+  .t-h1{font-family:var(--font-editorial);font-weight:700;font-size:23px;line-height:1.35;color:var(--ink)}
+  .t-h2{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.4;color:var(--ink)}
+  .t-body{font-family:var(--font-body);font-size:15px;line-height:1.65;color:var(--ink)}
+  .t-ui{font-family:var(--font-body);font-size:13.5px;font-weight:700;line-height:1.5;color:var(--ink)}
+  .t-note{font-family:var(--font-body);font-size:13px;line-height:1.7;color:#344051}
+  .t-small{font-family:var(--font-body);font-size:11.5px;line-height:1.55;color:var(--ink-soft)}
+  .comp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  @media(max-width:880px){.comp-grid{grid-template-columns:1fr}}
+  .comp{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:16px;box-shadow:0 3px 12px rgba(28,39,56,.05);padding:17px 17px 16px}
+  .comp h4{font-family:var(--font-display);font-size:15.5px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--ink)}
+  .comp h4 .tag{font-family:var(--font-body)}
+  .comp .hint{font-size:12px;color:var(--ink-soft);line-height:1.72;margin-top:11px}
+  .comp .hint b{color:var(--ink)}
+  .btn-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .btn-row .btn{width:auto;flex:1}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .mascot-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .mascot-item{text-align:center;width:95px}
+  .mascot-item svg{width:82px;height:90px;display:block;margin:0 auto}
+  .mascot-item span{display:block;font-family:var(--font-body);font-size:12px;font-weight:600;margin-top:5px;color:var(--ink-soft);line-height:1.4}
+  .asset-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:stretch}
+  @media(max-width:880px){.asset-grid{grid-template-columns:1fr}}
+  .asset-main{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:18px;box-shadow:0 4px 14px rgba(28,39,56,.05);padding:16px 18px;display:grid;grid-template-columns:1.05fr .95fr;gap:14px;align-items:center}
+  @media(max-width:680px){.asset-main{grid-template-columns:1fr}}
+  .asset-main h4{font-family:var(--font-editorial);font-size:20px;margin-bottom:7px;color:var(--ink)}
+  .asset-main p{font-size:13px;line-height:1.8;color:var(--ink-soft)}
+  .asset-main ul{padding-left:17px;margin-top:8px}
+  .asset-main li{font-size:12.5px;line-height:1.8;color:var(--ink-soft)}
+  .asset-stage{background:#F8F4EB;border:1px solid #E2DACD;border-radius:14px;padding:8px;display:grid;place-items:center;min-height:205px}
+  .asset-stage svg{width:100%;height:auto;display:block;max-width:300px}
+  .sticker-col{display:flex;flex-direction:column;gap:12px}
+  .sticker-card{flex:1;background:var(--paper-2);border:1px solid #D9D0C0;border-radius:14px;padding:11px 13px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 8px rgba(28,39,56,.04)}
+  .sticker-card svg{width:58px;height:58px;flex:none}
+  .sticker-card b{display:block;font-size:13px;font-weight:700;color:var(--ink);line-height:1.45}
+  .sticker-card span{display:block;font-size:11.5px;line-height:1.55;color:var(--ink-soft);margin-top:2px}
+  .ext-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  @media(max-width:980px){.ext-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:660px){.ext-grid{grid-template-columns:1fr}}
+  .ext-card{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:14px;padding:13px;box-shadow:0 2px 8px rgba(28,39,56,.04);display:flex;flex-direction:column;gap:9px}
+  .ext-card .ex-t{font-family:var(--font-display);font-size:13.5px;font-weight:700;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .ext-card .ex-d{font-size:11.5px;line-height:1.65;color:var(--ink-soft)}
+  .mini-tabbar{display:flex;background:var(--paper-2);border:1px solid #DED5C6;border-radius:12px;height:50px;overflow:hidden}
+  .mini-tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;color:var(--ink-faint);font-weight:600}
+  .mini-tabbar .tab.on{color:var(--navy-deep);font-weight:700}
+  .mini-tabbar .tab.on .tab-ico{background:var(--yellow-pale);border:1px solid #DFC48F;border-radius:8px;padding:2px 10px;display:grid;place-items:center}
+  .mini-tabbar .ic{width:15px;height:15px}
+  .deliver{background:var(--paper-2);border:1px solid #D9D0C0;border-radius:16px;padding:18px 20px;box-shadow:0 3px 12px rgba(28,39,56,.05)}
+  .deliver-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:10px}
+  @media(max-width:900px){.deliver-grid{grid-template-columns:repeat(2,1fr)}}
+  .deliver-item{display:block;text-decoration:none;background:#FBF7EF;border:1px solid #E2DACD;border-radius:12px;padding:11px 12px;transition:background .15s,border-color .15s}
+  .deliver-item:hover{background:var(--yellow-pale);border-color:#DFC48F}
+  .deliver-item b{display:block;font-size:13px;color:var(--ink);line-height:1.45}
+  .deliver-item span{display:block;font-size:11px;color:var(--ink-soft);line-height:1.55;margin-top:3px}
+  .confirm-list{list-style:none;display:flex;flex-direction:column;gap:7px;margin-top:10px}
+  .confirm-list li{font-size:13px;line-height:1.75;color:var(--ink-soft);padding-left:20px;position:relative}
+  .confirm-list li::before{content:"□";position:absolute;left:0;top:0;color:var(--red-deep);font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- ============ 内联 SVG：小侦四种表情 + 图标 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="d-happy" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M53 67 Q60 75 67 67" fill="none" stroke="#111A2D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><path d="M70 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="d-think" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M54 68 Q60 65 66 68" fill="none" stroke="#111A2D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -5 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><circle cx="75" cy="49" r="3.6" fill="#111A2D"/>
+      <path d="M64 36 L72 33" stroke="#111A2D" stroke-width="3.2" stroke-linecap="round"/>
+      <text x="99" y="25" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="23" font-weight="900" fill="#FFC533" stroke="#111A2D" stroke-width="1.8" paint-order="stroke">?</text>
+    </symbol>
+    <symbol id="d-shock" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <ellipse cx="60" cy="69" rx="4.6" ry="5.6" fill="#D62F3E" stroke="#111A2D" stroke-width="2.6"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="45" cy="49" r="4.4" fill="#111A2D"/><circle cx="43.4" cy="47.4" r="1.4" fill="#fff"/><circle cx="75" cy="49" r="4.4" fill="#111A2D"/><circle cx="73.4" cy="47.4" r="1.4" fill="#fff"/>
+      <path d="M102 20 q7 9 0 14 q-7 -5 0 -14" fill="#5B8DE0" stroke="#111A2D" stroke-width="2.4"/>
+    </symbol>
+    <symbol id="d-cheer" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M32 106 L12 86" stroke="#111A2D" stroke-width="5" stroke-linecap="round"/><circle cx="11" cy="84" r="6" fill="#F9EDD3" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M88 106 L108 86" stroke="#111A2D" stroke-width="5" stroke-linecap="round"/><circle cx="109" cy="84" r="6" fill="#F9EDD3" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M50 66 Q60 80 70 66 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="2.8" stroke-linejoin="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><path d="M70 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M103 8 l3.6 8.4 8.4 3.6 -8.4 3.6 -3.6 8.4 -3.6 -8.4 -8.4 -3.6 8.4 -3.6 z" fill="#FFC533" stroke="#111A2D" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-mag" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 7.2v5l3.4 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.4" fill="#C04A3F" stroke="#1E2733" stroke-width="2"/><circle cx="10" cy="8" r="1.8" fill="#fff"/><path d="M12 16.4 L12 22" stroke="#1E2733" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 8 H16 M8 12 H16 M8 16 H13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin2" viewBox="0 0 24 24"><path d="M12 21 C7 16 4.5 12.8 4.5 9.2 A7.5 7.5 0 0 1 19.5 9.2 C19.5 12.8 17 16 12 21 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 21 Q4 14.5 12 14.5 Q20 14.5 20 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14 A4.5 4.5 0 0 0 16.4 14 L19 11.4 A4.5 4.5 0 0 0 12.6 5 L11.2 6.4 M14 10 A4.5 4.5 0 0 0 7.6 10 L5 12.6 A4.5 4.5 0 0 0 11.4 19 L12.8 17.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <!-- ============ HERO ============ -->
+  <header class="hero guide-hero">
+    <div class="filebar">
+      <span class="code">CASE FILE · 01</span>
+      <span>AI 知识闯关 · UI DESIGN SYSTEM</span>
+      <span class="right">v0.4 清晰阅读版 · 配色与字体重构 · 待人工确认</span>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-top">
+        <span class="tag red rotate">AI 知识闯关 · UI 原型</span>
+        <span class="tag navy">结案手账 · 侦探卷宗 + 清晰阅读</span>
+        <span class="tag paper">配套：00 总览 / 02 M0 / 03 M1 / 04 M2 / 05 P1P2</span>
+      </div>
+      <h1>结案手账<em>清晰阅读版</em><small>DESIGN SYSTEM &amp; COMPONENT SPEC · 配色 · 字体 · 组件 · 原创 SVG</small></h1>
+      <p>把《名侦探柯南》的“<b>卷宗、放大镜、红领结、少年侦探的推理感</b>”翻译成一套<b>易读、克制、可落地</b>的界面语言：暖纸色打底，深靛蓝承载导航与信息，绯红只给行动与印章，琥珀只做高亮；大标题用宋体保留卷宗气质，题干、选项、正文与按钮统一用清晰的无衬线体。只取意境与版式，不使用原作角色、Logo 或任何版权素材。</p>
+      <div class="chips">
+        <span class="tag">暖纸底 + 深靛蓝</span>
+        <span class="tag">克制的绯红印章</span>
+        <span class="tag">宋体标题 + 无衬线正文</span>
+        <span class="tag">柔和描边与投影</span>
+        <span class="tag">原创助手「小侦」+ 线索板 SVG</span>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 300 240" role="img" aria-label="小侦与线索板插画">
+          <ellipse cx="160" cy="222" rx="118" ry="13" fill="#E6DED1"/>
+          <circle cx="158" cy="108" r="96" fill="#EAF0F8"/>
+          <g transform="rotate(-3 105 100)">
+            <rect x="16" y="36" width="176" height="128" rx="16" fill="#FFFDF9" stroke="#D5CCBC" stroke-width="2"/>
+            <rect x="30" y="52" width="58" height="42" rx="8" fill="#EAF0F8" stroke="#C6D4E8" stroke-width="1.5"/>
+            <rect x="98" y="48" width="64" height="36" rx="8" fill="#FAF0DD" stroke="#E2CA9F" stroke-width="1.5"/>
+            <rect x="44" y="104" width="72" height="42" rx="8" fill="#F9E9E6" stroke="#E6BDB7" stroke-width="1.5"/>
+            <rect x="126" y="96" width="52" height="48" rx="8" fill="#E8F3ED" stroke="#B8D9CA" stroke-width="1.5"/>
+            <path d="M78 63 Q104 70 120 66 M110 92 Q116 106 132 112 M52 100 Q58 88 72 72" fill="none" stroke="#C04A3F" stroke-width="1.6" stroke-dasharray="4 4"/>
+            <circle cx="68" cy="52" r="6" fill="#C04A3F" stroke="#1E2733" stroke-width="1.6"/><circle cx="68" cy="52" r="2" fill="#FFFDF9"/>
+            <circle cx="120" cy="56" r="6" fill="#E7B45A" stroke="#1E2733" stroke-width="1.6"/><circle cx="120" cy="56" r="2" fill="#FFFDF9"/>
+            <circle cx="72" cy="112" r="6" fill="#27416E" stroke="#1E2733" stroke-width="1.6"/><circle cx="72" cy="112" r="2" fill="#FFFDF9"/>
+            <path d="M42 68 H60 M42 76 H72 M108 62 H146 M110 72 H142 M56 120 H98 M56 130 H88 M136 112 H164 M136 122 H158" stroke="#7D8693" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+            <text x="38" y="98" font-size="19" font-weight="800" fill="#C04A3F">?</text>
+            <text x="154" y="90" font-size="17" font-weight="800" fill="#865715">!</text>
+          </g>
+          <g transform="translate(152 108)">
+            <circle cx="66" cy="48" r="31" fill="rgba(255,253,249,.55)" stroke="#27416E" stroke-width="6"/>
+            <circle cx="66" cy="48" r="22" fill="rgba(231,238,248,.35)" stroke="#B9C9E0" stroke-width="2"/>
+            <path d="M89 71 L112 96" stroke="#1E2733" stroke-width="10" stroke-linecap="round"/>
+            <path d="M89 71 L112 96" stroke="#E7B45A" stroke-width="5" stroke-linecap="round"/>
+            <path d="M53 41 q5 -5 10 0 M72 41 q5 -5 10 0" fill="none" stroke="#27416E" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="59" cy="46" r="2.2" fill="#27416E"/><circle cx="78" cy="46" r="2.2" fill="#27416E"/>
+          </g>
+          <use href="#d-think" x="166" y="112" width="128" height="141"/>
+          <g fill="none" stroke="#B99C72" stroke-width="2.2" stroke-linecap="round" opacity=".85">
+            <ellipse cx="42" cy="202" rx="7" ry="10" transform="rotate(-20 42 202)"/><ellipse cx="56" cy="210" rx="7" ry="10" transform="rotate(-20 56 210)"/><ellipse cx="72" cy="204" rx="7" ry="10" transform="rotate(-20 72 204)"/><ellipse cx="86" cy="213" rx="7" ry="10" transform="rotate(-20 86 213)"/>
+          </g>
+          <path d="M74 28 l3.2 7.4 7.4 3.2 -7.4 3.2 -3.2 7.4 -3.2 -7.4 -7.4 -3.2 7.4 -3.2 z" fill="#E7B45A"/>
+          <circle cx="250" cy="52" r="4" fill="#27416E" opacity=".6"/>
+          <circle cx="230" cy="28" r="3" fill="#C04A3F" opacity=".55"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ 01 竞品与趋势 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">01</span>
+      <h2>先看市面上：同类产品与设计趋势参考</h2>
+      <span class="sub">2026-12-26 联网检索摘要 · 只取方法，不照搬品牌资产</span>
+    </div>
+    <div class="grid3">
+      <article class="ref-card">
+        <h3><span class="num">A</span>多邻国 Duolingo</h3>
+        <p>把游戏化当作设计语言：即时正反馈、可见的进度系统、失败安全的设计，吉祥物承担情绪反馈与陪伴感。</p>
+        <p class="take"><b>我们取：</b>小侦的情绪反馈（推理中 / 对上了 / 线索断了 / 结案欢呼）、清晰的进度与通关仪式感。</p>
+        <p class="no">不取：高饱和绿色品牌色、猫头鹰 IP、连胜焦虑与排行榜（M0 / M1 不需要社交压力）。</p>
+        <p class="src">参考：<a href="https://www.925studios.co/blog/duolingo-design-breakdown" target="_blank" rel="noopener">925studios · Duolingo UX Breakdown (2026)</a>；<a href="https://uxplanet.org/ux-and-gamification-in-duolingo-40d55ee09359" target="_blank" rel="noopener">UX Planet · UX and Gamification in Duolingo</a></p>
+      </article>
+      <article class="ref-card">
+        <h3><span class="num">B</span>Quizlet / Gizmo / Quizgecko</h3>
+        <p>Quizlet 闪卡与练习、Gizmo 游戏化回忆、Quizgecko 把笔记与 PDF 变成多种练习题；共同点是“材料 → 练习”的低摩擦。</p>
+        <p class="take"><b>我们取：</b>首页一屏完成输入；主链路只有“输入 → 答题 → 报告”；Gizmo 式闯关节奏，但用低刺激配色承载长时间阅读。</p>
+        <p class="no">不取：生命值惩罚、复杂题库管理、每屏堆叠大量功能入口。</p>
+        <p class="src">参考：<a href="https://gizmo.ai/" target="_blank" rel="noopener">gizmo.ai</a>；<a href="https://apps.apple.com/us/app/gizmo-ai-tutor/id1610516671" target="_blank" rel="noopener">App Store · Gizmo: AI Tutor</a>；<a href="https://quizgecko.com/" target="_blank" rel="noopener">quizgecko.com</a></p>
+      </article>
+      <article class="ref-card">
+        <h3><span class="num">C</span>Kahoot! / Quizizz</h3>
+        <p>课堂答题游戏：大色块选项、鲜明的对错反馈、自定进度与趣味视觉，证明“答题反馈要一眼看懂”。</p>
+        <p class="take"><b>我们取：</b>大而清楚的选项点击区；对错用“颜色 + 符号（✓/✗）+ 文案”三重编码，色弱用户也能分辨。</p>
+        <p class="no">不取：实时对战、排行榜、倒计时压迫；也不使用高饱和满屏色块。</p>
+        <p class="src">参考：<a href="https://quizlet.com/study-guides/top-educational-quiz-apps-kahoot-quizizz-and-quizlet-features-49dd0a44-d4c4-4ab6-8e01-066bf9e99224" target="_blank" rel="noopener">Quizlet · Top Educational Quiz Apps</a></p>
+      </article>
+      <article class="ref-card">
+        <h3><span class="num">D</span>国内学习工具：作业帮 / 小盒 AI 学</h3>
+        <p>国内学习类 App 的界面普遍路径清晰、字号偏大、颜色只服务反馈与导航，家长与学生都能快速识别主操作。</p>
+        <p class="take"><b>我们取：</b>正文高对比、单屏一个主按钮、装饰让位于内容；把“易懂”放在“酷炫”之前。</p>
+        <p class="no">不取：K12 学科内容、题海与排名；本产品保持泛知识与职业备考定位。</p>
+        <p class="src">参考：<a href="https://apps.apple.com/cn/app/%E4%BD%9C%E4%B8%9A%E5%B8%AE-%E5%8E%9F%E9%A2%98%E7%B2%BE%E8%AE%B2-%E6%95%99%E6%9D%90%E5%90%8C%E6%AD%A5%E5%AD%A6/id803781859" target="_blank" rel="noopener">App Store · 作业帮</a></p>
+      </article>
+      <article class="ref-card">
+        <h3><span class="num">E</span>2026 UI/UX 趋势：AI 原生与可读性</h3>
+        <p>AI 原生界面强调“可核对、可撤销、信任状态”；无障碍默认化、表现力排版与更诚实的界面成为主流；大字标题与清晰正文并存。</p>
+        <p class="take"><b>我们取：</b>来源标注与固定 AI 免责声明；正文与按钮使用清晰无衬线；大标题用宋体做“档案感”，减少花哨字形。</p>
+        <p class="no">不取：为装饰牺牲对比度；用渐变玻璃、复杂动效和满屏纹理增加阅读负担。</p>
+        <p class="src">参考：<a href="https://uxuiopen.com/ui-ux-design-trends" target="_blank" rel="noopener">UX UI Open · UX/UI Design Trends 2026</a>；<a href="https://www.designrush.com/trends/product-design-trends" target="_blank" rel="noopener">DesignRush · Product Design Trends 2026</a></p>
+      </article>
+      <article class="ref-card">
+        <h3><span class="num">F</span>侦探 / 悬疑类游戏 UI</h3>
+        <p>detective board（图钉 + 红线串证物）、case file 卷宗档案、证物吊牌、档案印章、放大镜，是侦探题材共同的视觉语言。</p>
+        <p class="take"><b>我们取：</b>卷宗卡片、证物吊牌、档案编号、红图钉、印章、线索板；全部转成轻量插画与低饱和色块。</p>
+        <p class="no">不取：压抑的纯黑 noir 底色、旧报纸做旧、恐怖悬疑元素与任何原作角色。</p>
+        <p class="src">参考：<a href="https://dribbble.com/search/detective-board" target="_blank" rel="noopener">Dribbble · detective board</a>；<a href="https://www.behance.net/search/projects/detective%20game%20ui?locale=en_US" target="_blank" rel="noopener">Behance · Detective Game UI</a></p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 02 风格定位 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">02</span>
+      <h2>风格定位：把《名侦探柯南》的意境翻译成“易读的卷宗”</h2>
+      <span class="sub">关键词：暖纸 · 墨色 · 靛蓝 · 绯红印章 · 放大镜 · 少年搭档</span>
+    </div>
+    <div class="mood">
+      <div>
+        <h3>一句话气质</h3>
+        <p>像一本整理得很干净的<b>侦探手账</b>：暖白纸面、靛蓝墨色、克制的绯红印章与琥珀标记；日常信息清爽易读，答案揭晓和结案时，再由<b>原创助手“小侦”</b>与一张线索卡带出情绪。<span class="hl">先好读，再有戏。</span></p>
+        <ul>
+          <li><b>角色感：</b>原创柴犬侦探“小侦”——圆框眼镜、红领结、藏蓝小西装；四种基础表情（对上了 / 推理中 / 线索断了 / 结案欢呼），像搭档一样在旁提示与欢呼。</li>
+          <li><b>场景感：</b>卷宗文件夹、证物吊牌、放大镜、红图钉与线索板、印章（已结案 / AI 生成）、手写批注；只做低饱和、轻量级点缀。</li>
+          <li><b>节奏感：</b>“日常克制、关键时刻有戏”——平时是干净的纸白卡片 + 细描边；答对 / 答错 / 通关才出现浅色反馈底与小侦表情，一屏最多 1 处强强调。</li>
+          <li><b>分寸感：</b>装饰面积 &lt; 10%；题干、选项、解析始终深墨字 + 暖白底、字号 ≥ 13px、行高 ≥ 1.6；标题用宋体，正文 / 按钮不用任何艺术字。</li>
+        </ul>
+        <div class="boundary"><b>版权与落地边界：</b>本方案只借鉴《名侦探柯南》“侦探、推理、卷宗、少年热血”的<b>意境、配色气质与版式语言</b>，<b>不使用</b>柯南 / 小兰 / 毛利小五郎等原作角色形象、Logo、原画、漫画分镜或台词原文；助手“小侦”与线索板、放大镜贴纸均为原创 SVG，可随原型交付。</div>
+      </div>
+      <div class="board">
+        <div class="board-item bi-1">01 暖纸色底<small>#F5F0E6 + 极淡点纹，长时间阅读不刺眼</small></div>
+        <div class="board-item bi-2">02 细墨线 · 柔和投影<small>1.5px #D5CCBC 描边，替代厚黑硬投影</small></div>
+        <div class="board-item bi-3">03 绯红印章<small>#C04A3F 只给主行动、错误与结案印章</small></div>
+        <div class="board-item bi-5">04 琥珀高亮<small>#E7B45A 只给选中、得分与关键提示</small></div>
+        <div class="board-item bi-4">05 证物吊牌 / 来源标签<small>低饱和浅底 + 小圆点，清晰区分信息类型</small></div>
+        <div class="board-item bi-6">06 原创搭档「小侦」<small>柴犬侦探 + 线索板 / 放大镜场景，承担情绪反馈</small></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="meta-table" style="min-width:660px">
+        <tr><th>产品环节</th><th>侦探语境</th><th>界面体现（清晰阅读版）</th></tr>
+        <tr><td>输入主题</td><td class="k">事务所受理委托</td><td>标题“今天想查清什么？”用宋体；按钮“立案 · 开始闯关”；卷宗编号用等宽小字，不抢主视觉</td></tr>
+        <tr><td>生成题目</td><td class="k">调取卷宗、收集线索</td><td>“线索收集中”，小侦推理表情 + 四步核对清单 + 细靛蓝进度条</td></tr>
+        <tr><td>逐题作答</td><td class="k">逐件核验证物</td><td>题目 = 证物卷宗卡；选项 = 暖白选项卡 + 字母键；选中浅琥珀底 + 细琥珀边</td></tr>
+        <tr><td>即时讲解</td><td class="k">推理笔记</td><td>答对“对上了！”，答错“推理偏差”；解析卡用无衬线正文 + 左侧来源 / 错因标记</td></tr>
+        <tr><td>成绩单 / 报告</td><td class="k">结案报告</td><td>深靛蓝封面 + “已结案”印章 + 宋体大分数 + 正确率 / 用时 / 待追查疑点</td></tr>
+        <tr><td>M1 分析 / 错题</td><td class="k">侦探手账 / 疑点档案</td><td>学习记录 = 卷宗柜；薄弱点 = 红图钉 + 强度条；错题 = 疑点档案；分享长图 = 结案海报</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 03 设计令牌 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">03</span>
+      <h2>设计令牌：配色 · 字体 · 描边 · 层级</h2>
+      <span class="sub">60% 暖白纸面 / 30% 墨色与靛蓝 / 10% 绯红 · 琥珀 · 松绿；装饰色永远让位于文字</span>
+    </div>
+    <div class="swatches">
+      <div class="sw"><div class="c" style="background:#F5F0E6">#F5F0E6</div><div class="m"><b>档案纸</b>页面主底色 / 卷宗纸感</div></div>
+      <div class="sw"><div class="c" style="background:#FFFDF9">#FFFDF9</div><div class="m"><b>卷宗卡面</b>卡片 / 选项 / 输入框底</div></div>
+      <div class="sw"><div class="c" style="background:#1E2733;color:#fff">#1E2733</div><div class="m"><b>墨色</b>正文 / 标题 / 深色文字</div></div>
+      <div class="sw"><div class="c" style="background:#27416E;color:#fff">#27416E</div><div class="m"><b>深靛蓝</b>主色 / 报告封面 / 进度</div></div>
+      <div class="sw"><div class="c" style="background:#C04A3F;color:#fff">#C04A3F</div><div class="m"><b>绯红</b>主按钮 / 错误 / 印章</div></div>
+      <div class="sw"><div class="c" style="background:#E7B45A">#E7B45A</div><div class="m"><b>琥珀</b>选中 / 高分 / 关键提示</div></div>
+      <div class="sw"><div class="c" style="background:#2D7C5B;color:#fff">#2D7C5B</div><div class="m"><b>松绿</b>答对 / 完成 / 正向进度</div></div>
+      <div class="sw"><div class="c" style="background:#E7EEF8">#E7EEF8</div><div class="m"><b>信息浅蓝</b>来源条 / 提示 / 低分封面</div></div>
+      <div class="sw"><div class="c" style="background:#FAF0DD">#FAF0DD</div><div class="m"><b>高亮浅黄</b>轻提示 / 选中底 / 奖励</div></div>
+      <div class="sw"><div class="c" style="background:#F9E9E6">#F9E9E6</div><div class="m"><b>错误浅红</b>答错选项 / 危险提示底</div></div>
+      <div class="sw"><div class="c" style="background:#E6F2EC">#E6F2EC</div><div class="m"><b>正确浅绿</b>答对选项 / 完成提示底</div></div>
+      <div class="sw"><div class="c" style="background:#D5CCBC">#D5CCBC</div><div class="m"><b>分隔线</b>卡片描边 / 虚线分隔</div></div>
+    </div>
+
+    <div class="rule-grid">
+      <div class="rule-card">
+        <h4>描边 · 投影 · 圆角</h4>
+        <ul>
+          <li>描边：<b>1.5px #2C394B</b>（重点卡）或 <b>1px #D5CCBC</b>（常规卡）</li>
+          <li>投影：<b>0 3px 10px rgba(28,39,56,.06)</b>，柔和、无硬边</li>
+          <li>按下态：位移 1px + 投影减弱，不再使用“盖章硬阴影”</li>
+          <li>圆角：卡片 14px / 按钮 12px / 小标签 6px / 胶囊 999px</li>
+          <li>页面留白：左右 15–16px，模块间距 8–12px</li>
+        </ul>
+        <div class="demo-row">
+          <span class="demo-box shadow">卷宗卡</span>
+          <span class="demo-box">1px 描边</span>
+          <span class="demo-box navy">深靛蓝标签</span>
+          <span class="demo-box r-pill">胶囊</span>
+        </div>
+      </div>
+      <div class="rule-card">
+        <h4>色彩使用规则</h4>
+        <ul>
+          <li>大面积永远是暖白纸面与卷宗卡白；<b>高饱和色面积 ≤ 10%</b></li>
+          <li>一屏最多 <b>1 个主行动按钮</b>（绯红）；继续 / 下一关用琥珀，次要按钮纸白</li>
+          <li>绯红 = 行动 / 错误 / 印章；松绿 = 正确 / 完成；琥珀 = 选中 / 奖励；靛蓝 = 信息 / 导航</li>
+          <li>对错反馈 = <b>颜色 + 符号（✓ / ✗）+ 文案</b> 三重编码，不靠纯色区分</li>
+          <li>浅底只做“状态容器”，其上的正文仍用墨色或同色系深色，对比度 ≥ 4.5:1</li>
+        </ul>
+        <div class="demo-row">
+          <span class="demo-box demo-dots">极淡点纹</span>
+          <span class="demo-box demo-ring">选中态（浅底 + 细边）</span>
+          <span class="stamp">AI 生成 · 仅供学习参考</span>
+        </div>
+      </div>
+      <div class="rule-card">
+        <h4>可读性红线</h4>
+        <ul>
+          <li>正文 / 题干 ≥ <b>13px</b>，题干 14–15px，行高 <b>1.6–1.75</b>；注释不低于 10.5px</li>
+          <li>每行汉字控制在 <b>20–24 字</b>；长解析分段，避免整屏密字</li>
+          <li>标题 / 按钮 <b>禁用</b>装饰性漫画体、花字；全站正文统一无衬线体</li>
+          <li>正文与背景对比度 ≥ 4.5:1；浅色底上不用浅色字</li>
+          <li>旋转、印章、贴纸只用于小标签；不旋转题干、选项、按钮与正文</li>
+        </ul>
+        <div class="demo-row">
+          <span class="t-h1" style="font-size:21px">对上了！</span>
+          <span class="t-note" style="max-width:240px">推理笔记：三次握手让双方确认收发能力，并同步 ISN。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="type-table" style="min-width:700px">
+        <tr><th style="text-align:left;padding:10px;font-size:12px;color:var(--ink-soft);border-bottom:1px solid #E2DACD">层级与字体</th><th style="text-align:left;padding:10px;font-size:12px;color:var(--ink-soft);border-bottom:1px solid #E2DACD">示例</th><th style="text-align:left;padding:10px;font-size:12px;color:var(--ink-soft);border-bottom:1px solid #E2DACD">用途</th></tr>
+        <tr><td>Display 30 / 思源宋体 · 宋体 700</td><td><span class="t-display">今天想查清什么？</span></td><td>页面主标题 · 海报标题 · 报告大分数</td></tr>
+        <tr><td>H1 23 / 宋体 700</td><td><span class="t-h1">第 2 关 · 证物核验</span></td><td>结果判定 · 结案封面 · 分区大标题</td></tr>
+        <tr><td>H2 18 / 无衬线 700</td><td><span class="t-h2">知识总结 · 待追查疑点</span></td><td>分区标题 · 弹层标题 · 按钮文案</td></tr>
+        <tr><td>Body 15 / 系统无衬线 400</td><td><span class="t-body">TCP 三次握手为什么能保证可靠传输？</span></td><td>题干 · 选项 · 报告正文</td></tr>
+        <tr><td>UI 13.5 / 系统无衬线 700</td><td><span class="t-ui">就选它，提交！</span>　<span class="t-ui" style="font-weight:600">知识点 · 三次握手</span></td><td>按钮 · 导航 · 标签 · 进度</td></tr>
+        <tr><td>Note 13 / 系统无衬线 400</td><td><span class="t-note">推理笔记：三次握手让双方确认收发能力，并同步初始序列号……</span></td><td>解析 · 错因 · 引用块（不再整段楷体）</td></tr>
+        <tr><td>Small 11.5 / 系统无衬线 500</td><td><span class="t-small">内容由 AI 生成，仅供学习参考</span></td><td>免责声明 · 辅助说明 · 计数</td></tr>
+      </table>
+    </div>
+    <div class="rule-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div class="rule-card">
+        <h4>字体栈：标题 / 海报</h4>
+        <p><b>思源宋体 → 华文中宋 → 宋体</b>（fallback 到系统无衬线）。只用于大标题、报告分数、海报与印章旁的短句；不排长段正文。宋体提供“卷宗 / 档案”的编辑感，比漫画海报体更耐看。</p>
+      </div>
+      <div class="rule-card">
+        <h4>字体栈：正文 / 界面</h4>
+        <p><b>微软雅黑 UI → 苹方 → 思源黑体 → Segoe UI</b>。题干、选项、解析、按钮、导航、标签全部使用同一套无衬线体；通过字号、字重、颜色建立层级，不再靠不同字体“制造风格”。编号与订单号可用等宽字体。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 核心组件 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">04</span>
+      <h2>核心组件：按钮 · 证物选项 · 进度 · 印章 · 小侦</h2>
+      <span class="sub">暖白卡 + 1.5px 细描边 + 柔和投影；状态靠“颜色 + 符号 + 文案”三重表达</span>
+    </div>
+    <div class="comp-grid">
+      <div class="comp">
+        <h4>按钮 <span class="tag red">主行动</span><span class="tag paper">次行动</span><span class="tag">继续</span><span class="tag navy">报告</span><span class="tag paper">禁用</span></h4>
+        <div class="stack">
+          <button class="btn" type="button">立案 · 开始闯关</button>
+          <div class="btn-row">
+            <button class="btn secondary sm" type="button">返回修改</button>
+            <button class="btn yellow sm" type="button">下一关 →</button>
+            <button class="btn navy sm" type="button">看结案报告</button>
+            <button class="btn disabled sm" type="button">先选一个答案</button>
+          </div>
+        </div>
+        <p class="hint"><b>规则：</b>主按钮一屏只出现 1 个（绯红底 + 白字 + 柔和绯红投影）；次按钮暖白底 + 细描边；“继续 / 下一关”用琥珀；“不可点”用中性灰且无投影。按钮统一无衬线 700，不再使用装饰字体。</p>
+      </div>
+
+      <div class="comp">
+        <h4>选项卡片（证物吊牌） <span class="tag paper">默认</span><span class="tag">选中</span><span class="tag green">正确</span><span class="tag red">错误</span></h4>
+        <div class="opt"><span class="key">A</span><span>两次握手也能保证可靠</span></div>
+        <div class="opt selected"><span class="key">B</span><span>确认双方收发能力，并同步初始序列号</span></div>
+        <div class="opt correct"><span class="key">B</span><span>确认双方收发能力，并同步初始序列号</span><span class="mark">✓</span></div>
+        <div class="opt wrong"><span class="key">C</span><span>主要是防止服务器宕机 <span class="you">你的答案</span></span><span class="mark">✗</span></div>
+        <p class="hint"><b>规则：</b>未提交时选中 = 浅琥珀底 + 细琥珀边 + 2px 柔光环；提交后正确项松绿浅底 + ✓、错选项绯红浅底 + ✗，并同时把正确答案标绿；提交后全部锁定。选项字号 13.5–14px、行高 1.5。</p>
+      </div>
+
+      <div class="comp">
+        <h4>进度 · 关卡 · 证物 / 来源标签</h4>
+        <div class="stack">
+          <div class="steps"><span class="step done"></span><span class="step now"></span><span class="step"></span><span class="step"></span><span class="step"></span></div>
+          <div class="bar"><i style="width:62%"></i></div>
+          <div class="btn-row">
+            <span class="chip on">中等</span><span class="chip">基础</span><span class="chip">进阶</span>
+            <span class="chip blue on">5 题</span><span class="chip blue">10 题</span>
+          </div>
+          <div class="btn-row">
+            <span class="etag navy">证物 #02</span>
+            <span class="etag">知识点 · 三次握手</span>
+            <span class="etag red">单选</span>
+            <span class="etag green">来源 · Wikipedia</span>
+            <span class="stamp">AI 生成 · 仅供学习参考</span>
+          </div>
+        </div>
+        <p class="hint"><b>规则：</b>关卡进度用细长分段条（已过松绿、当前琥珀、未到浅灰）；进度条是细靛蓝圆角条；难度 / 题量用胶囊 chip；题号 / 知识点 / 来源用低饱和浅底 etag；免责声明做成轻印章，固定出现在输入页、答题页、报告页。</p>
+      </div>
+
+      <div class="comp">
+        <h4>输入框 · 助手旁白 · Toast / 弹窗</h4>
+        <div class="field"><span class="ph">比如：TCP 三次握手为什么可靠？</span><span class="count">0 / 500</span></div>
+        <div class="field error" style="margin-top:10px">!!!!<span class="count">4 / 500</span></div>
+        <div class="err-line" style="margin-top:7px"><svg class="ic"><use href="#i-x"/></svg>先写下想查清的主题吧，纯符号可不算线索</div>
+        <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <span class="say">正在调取卷宗…</span>
+          <span class="say red">线索断了！再看一眼题目～</span>
+          <span class="toast">✓ 已收入「侦探手账」</span>
+        </div>
+        <p class="hint"><b>规则：</b>输入框 = 卷宗封面：暖白底 + 1.5px 描边 + 内阴影；聚焦时淡靛蓝光圈，错误态换绯红细边 + 说明“怎么改”；旁白框用浅琥珀底 + 细描边；Toast 用深墨蓝胶囊，3 秒内自动消失。</p>
+      </div>
+
+      <div class="comp">
+        <h4>判定横幅 · 效果标题 · 弹窗</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px">
+          <span class="sfx">对上了！</span>
+          <span class="sfx navy">真相只有一个！</span>
+          <span class="sfx green">结案！</span>
+          <span class="sfx">线索断了！</span>
+        </div>
+        <div class="result-banner ok" style="margin-bottom:10px"><span class="ico">✓</span><span>对上了！<small>证据成立，继续追查</small></span></div>
+        <div class="result-banner bad" style="margin-bottom:12px"><span class="ico">✗</span><span>推理偏差！<small>别急，翻翻推理笔记</small></span></div>
+        <div class="dialog">
+          <h4>先离开这一关？</h4>
+          <p>进度会帮你留着，下次进来接着答。</p>
+          <div class="btn-row">
+            <button class="btn secondary sm" type="button">继续答题</button>
+            <button class="btn sm" type="button">离开</button>
+          </div>
+        </div>
+        <p class="hint"><b>规则：</b>效果标题改为宋体加粗、不旋转、不带硬阴影，只在关键时刻出现；判定横幅使用浅绿 / 浅红底 + 细边 + 图标 + 文案；弹窗先安抚再给选择。</p>
+      </div>
+
+      <div class="comp">
+        <h4>原创助手「小侦」<span class="tag navy">4 个基础表情</span><span class="tag paper">原创 SVG</span></h4>
+        <div class="mascot-row">
+          <div class="mascot-item"><svg viewBox="0 0 120 132"><use href="#d-happy"/></svg><span>对上了 / 答对</span></div>
+          <div class="mascot-item"><svg viewBox="0 0 120 132"><use href="#d-cheer"/></svg><span>结案 / 通关</span></div>
+          <div class="mascot-item"><svg viewBox="0 0 120 132"><use href="#d-think"/></svg><span>推理中 / 生成中</span></div>
+          <div class="mascot-item"><svg viewBox="0 0 120 132"><use href="#d-shock"/></svg><span>线索断了 / 报错</span></div>
+        </div>
+        <p class="hint">原创柴犬侦探：<b>圆框眼镜 + 红领结 + 藏蓝小西装</b>。使用位置：输入页引导、生成中、答对 / 答错旁白、报告页庆祝或安慰、空态与分享封面；<b>不进入题干、选项与解析区域</b>，避免干扰阅读。后续可按同一画法扩展表情（挠头、星星眼、打瞌睡）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 05 SVG 卡通与场景 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">05</span>
+      <h2>原创 SVG 卡通：小侦 · 线索板 · 放大镜贴纸</h2>
+      <span class="sub">用原创 SVG 增加生动感，但不抢正文；不引入任何原作 IP 素材</span>
+    </div>
+    <div class="asset-grid">
+      <div class="asset-main">
+        <div>
+          <h4>主场景：小侦在查案</h4>
+          <p>用于总览页头、设计规范页头、空态页与分享封面。线索板上的四张卡片对应 <b>已归纳 / 待核对 / 已答对 / 待追查</b>，虚线红绳来自“图钉 + 红线”的侦探板意象；放大镜与“？”让画面有推理感。</p>
+          <ul>
+            <li>配色只用规范内的：靛蓝、绯红、琥珀、松绿与浅色纸底。</li>
+            <li>形状语言：圆角矩形 + 2px 左右描边 + 大色块，保持和界面组件一致。</li>
+            <li>使用尺寸：页头 220–280px；空态 120–160px；卡片内不超过 64px。</li>
+          </ul>
+        </div>
+        <div class="asset-stage">
+          <svg viewBox="0 0 300 240" role="img" aria-label="小侦查案场景插画">
+            <ellipse cx="152" cy="220" rx="112" ry="12" fill="#E6DED1"/>
+            <circle cx="150" cy="108" r="92" fill="#EAF0F8"/>
+            <g transform="rotate(-3 100 100)">
+              <rect x="12" y="38" width="170" height="122" rx="15" fill="#FFFDF9" stroke="#D5CCBC" stroke-width="2"/>
+              <rect x="26" y="54" width="54" height="38" rx="8" fill="#EAF0F8" stroke="#C6D4E8" stroke-width="1.5"/>
+              <rect x="92" y="50" width="60" height="34" rx="8" fill="#FAF0DD" stroke="#E2CA9F" stroke-width="1.5"/>
+              <rect x="40" y="104" width="68" height="40" rx="8" fill="#F9E9E6" stroke="#E6BDB7" stroke-width="1.5"/>
+              <rect x="120" y="98" width="48" height="44" rx="8" fill="#E8F3ED" stroke="#B8D9CA" stroke-width="1.5"/>
+              <path d="M72 64 Q98 70 112 67 M104 92 Q110 106 126 112 M48 100 Q54 88 68 74" fill="none" stroke="#C04A3F" stroke-width="1.6" stroke-dasharray="4 4"/>
+              <circle cx="62" cy="53" r="5.5" fill="#C04A3F" stroke="#1E2733" stroke-width="1.5"/><circle cx="62" cy="53" r="1.8" fill="#FFFDF9"/>
+              <circle cx="112" cy="57" r="5.5" fill="#E7B45A" stroke="#1E2733" stroke-width="1.5"/><circle cx="112" cy="57" r="1.8" fill="#FFFDF9"/>
+              <circle cx="66" cy="112" r="5.5" fill="#27416E" stroke="#1E2733" stroke-width="1.5"/><circle cx="66" cy="112" r="1.8" fill="#FFFDF9"/>
+              <path d="M38 68 H54 M38 76 H64 M102 62 H136 M104 72 H134 M52 118 H88 M52 128 H80 M130 112 H156 M130 122 H152" stroke="#7D8693" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+              <text x="32" y="96" font-size="17" font-weight="800" fill="#C04A3F">?</text>
+            </g>
+            <g transform="translate(148 108)">
+              <circle cx="64" cy="46" r="30" fill="rgba(255,253,249,.58)" stroke="#27416E" stroke-width="6"/>
+              <circle cx="64" cy="46" r="21" fill="rgba(231,238,248,.38)" stroke="#B9C9E0" stroke-width="2"/>
+              <path d="M86 68 L108 92" stroke="#1E2733" stroke-width="10" stroke-linecap="round"/>
+              <path d="M86 68 L108 92" stroke="#E7B45A" stroke-width="5" stroke-linecap="round"/>
+              <path d="M51 39 q5 -5 10 0 M70 39 q5 -5 10 0" fill="none" stroke="#27416E" stroke-width="2.6" stroke-linecap="round"/>
+              <circle cx="57" cy="44" r="2.2" fill="#27416E"/><circle cx="76" cy="44" r="2.2" fill="#27416E"/>
+            </g>
+            <use href="#d-think" x="164" y="112" width="126" height="139"/>
+            <g fill="none" stroke="#B99C72" stroke-width="2.2" stroke-linecap="round" opacity=".85">
+              <ellipse cx="40" cy="200" rx="7" ry="10" transform="rotate(-20 40 200)"/><ellipse cx="54" cy="208" rx="7" ry="10" transform="rotate(-20 54 208)"/><ellipse cx="70" cy="202" rx="7" ry="10" transform="rotate(-20 70 202)"/><ellipse cx="84" cy="211" rx="7" ry="10" transform="rotate(-20 84 211)"/>
+            </g>
+            <path d="M72 28 l3.2 7.4 7.4 3.2 -7.4 3.2 -3.2 7.4 -3.2 -7.4 -7.4 -3.2 7.4 -3.2 z" fill="#E7B45A"/>
+          </svg>
+        </div>
+      </div>
+      <div class="sticker-col">
+        <div class="sticker-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="26" cy="26" r="18" fill="#EAF0F8" stroke="#27416E" stroke-width="4"/>
+            <circle cx="26" cy="26" r="12" fill="#FFFDF9" stroke="#B9C9E0" stroke-width="2"/>
+            <path d="M39 39 L55 55" stroke="#1E2733" stroke-width="7" stroke-linecap="round"/><path d="M39 39 L55 55" stroke="#E7B45A" stroke-width="3.4" stroke-linecap="round"/>
+            <circle cx="21" cy="24" r="2" fill="#27416E"/><circle cx="31" cy="24" r="2" fill="#27416E"/><path d="M22 31 q4 4 8 0" fill="none" stroke="#27416E" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div><b>放大镜贴纸</b><span>用于提示“查看来源 / 解析 / 定位疑点”，也可做按钮内图标。</span></div>
+        </div>
+        <div class="sticker-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="9" y="12" width="46" height="40" rx="9" fill="#FAF0DD" stroke="#D9B878" stroke-width="2" transform="rotate(-4 32 32)"/>
+            <circle cx="24" cy="18" r="4" fill="#C04A3F" stroke="#1E2733" stroke-width="1.5"/>
+            <path d="M18 30 H46 M18 38 H38 M18 46 H42" stroke="#7D8693" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+          <div><b>线索卡贴纸</b><span>用于空态、新手提示、记录卡片与分享长图的装饰角标。</span></div>
+        </div>
+        <div class="sticker-card">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="#B99C72" stroke-width="3" stroke-linecap="round">
+              <ellipse cx="18" cy="20" rx="6" ry="8" transform="rotate(-22 18 20)"/><ellipse cx="31" cy="28" rx="6" ry="8" transform="rotate(-22 31 28)"/><ellipse cx="25" cy="42" rx="6" ry="8" transform="rotate(-22 25 42)"/><ellipse cx="40" cy="49" rx="6" ry="8" transform="rotate(-22 40 49)"/>
+            </g>
+            <circle cx="48" cy="16" r="7" fill="#C04A3F" stroke="#1E2733" stroke-width="2"/><circle cx="46" cy="14" r="2" fill="#fff"/>
+          </svg>
+          <div><b>足迹 + 图钉</b><span>用于“连续学习 / 最近卷宗 / 疑点追踪”的列表引导与空态修饰。</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 06 扩展组件 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">06</span>
+      <h2>扩展场景组件：M1 / M2 / P1P2 复用同一套阅读规则</h2>
+      <span class="sub">核心流程之外的页面不再另起风格，只组合已有令牌与组件</span>
+    </div>
+    <div class="ext-grid">
+      <div class="ext-card">
+        <div class="ex-t">底部 Tab <span class="tag paper">M1 / P1</span></div>
+        <div class="mini-tabbar">
+          <div class="tab"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></div>
+          <div class="tab on"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></div>
+          <div class="tab"><span class="tab-ico"><svg class="ic"><use href="#i-pin2"/></svg></span><span>疑点</span></div>
+          <div class="tab"><span class="tab-ico"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></div>
+        </div>
+        <div class="ex-d">暖白底 + 浅琥珀激活块，不用高饱和整条色带；图标 16px、标签 10.5px，五个以内。</div>
+      </div>
+      <div class="ext-card">
+        <div class="ex-t">分享长图 / 结案海报 <span class="tag paper">M1</span></div>
+        <div class="share-poster" style="padding:11px 12px 10px">
+          <div class="row between"><span class="sp-brand">CASE REPORT · 结案手账</span><span class="stamp yellow flat">已结案</span></div>
+          <div class="row" style="align-items:flex-end;gap:9px"><div class="sp-score" style="font-size:34px;margin-top:2px">80<span> 分</span></div><div class="sp-sub" style="padding-bottom:4px">4 / 5 题正确 · 用时 01:32</div></div>
+        </div>
+        <div class="ex-d">深靛蓝渐变封面 + 宋体分数 + 纸白摘要卡；长图与分享卡沿用同一结构，保证品牌一致。</div>
+      </div>
+      <div class="ext-card">
+        <div class="ex-t">学习分析 · 热力图 <span class="tag paper">M1 / P2</span></div>
+        <div class="heat-wrap" style="padding:9px 10px">
+          <div class="heat-grid" style="grid-template-columns:repeat(10,1fr)">
+            <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i></i><i class="l1"></i><i class="l3"></i><i class="l4"></i><i class="l2"></i><i class="l4"></i>
+            <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l5"></i><i class="l2"></i><i class="l4"></i><i class="l5"></i><i class="l3"></i><i class="l5"></i>
+          </div>
+        </div>
+        <div class="ex-d">低饱和五档色阶由浅纸 → 琥珀 → 松绿 → 靛蓝，避免荧光绿 / 大红造成的视觉噪音。</div>
+      </div>
+      <div class="ext-card">
+        <div class="ex-t">来源标注条 <span class="tag green">M2</span></div>
+        <div class="src-bar">
+          <svg class="ic"><use href="#i-link"/></svg>
+          <div class="sb-main"><b>维基百科《TCP 三次握手》</b><span>已与 RFC 9293 交叉核对</span></div>
+          <span class="src-badge">查看 ›</span>
+        </div>
+        <div class="src-item"><span class="si-n">1</span><div class="si-m"><div class="si-t">TCP 三次握手 — 维基百科</div><div class="si-u">zh.wikipedia.org · 用于第 1、2 题</div></div><span class="src-badge">打开</span></div>
+        <div class="ex-d">浅蓝底 + 细蓝边表示“可核对信息”，与绿色“正确反馈”区分；来源标题与域名分层显示。</div>
+      </div>
+      <div class="ext-card">
+        <div class="ex-t">会员方案卡 <span class="tag red">P1</span></div>
+        <div class="plan hot">
+          <span class="p-ribbon">最划算 · 主推</span>
+          <div class="p-top"><span class="p-name">年卡 · 12 个月</span><span class="p-price">¥118<small> / 年</small></span></div>
+          <div class="p-desc">约 <b>¥9.8/月</b> · 不限次出题 + 1/3/7 天复习 + 变体题</div>
+        </div>
+        <div class="quota-bar"><div class="qb-main"><div>今日免费额度 <b>1 / 3 组</b></div><div class="qb-sub">每日 3 组 · 每组 10 题</div></div><div class="dots3"><i></i><i></i><i class="off"></i></div></div>
+        <div class="ex-d">价格用深墨 + 绯红，不用大面积红底；主推标签为小胶囊，其他档位保持同等可读性。</div>
+      </div>
+      <div class="ext-card">
+        <div class="ex-t">疑点档案卡 <span class="tag paper">M1 / P1</span></div>
+        <div class="q-card bad">
+          <div class="qt"><span class="st">✗</span>#q-2 · 单选<span class="tag red" style="margin-left:auto">答错</span></div>
+          <div class="qstem">TCP 三次握手为什么能保证可靠传输？</div>
+          <div class="qmeta">你的答案 <b>C</b> · 正确答案 <b>B</b></div>
+          <div class="qnote">关键不是“确认在线”，而是双方确认收发能力、同步初始序列号（ISN）。</div>
+        </div>
+        <div class="ex-d">错题不再用整块红底轰炸，只保留浅红细边与左上方状态标签，解析统一无衬线正文。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 07 文案语气 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">07</span>
+      <h2>文案语气：有推理感，但不中二过头</h2>
+      <span class="sub">隐喻只放在标题与反馈里；错误提示必须说清“发生了什么 + 怎么办”</span>
+    </div>
+    <div class="table-wrap">
+      <table class="voice-table" style="min-width:620px">
+        <tr><th>场景</th><th>别这么说</th><th>改成这样</th></tr>
+        <tr><td>生成中</td><td class="no">加载中…</td><td class="yes">正在调取卷宗…（别催，10–20 秒就好）</td></tr>
+        <tr><td>生成失败 / 超时</td><td class="no">请求失败，请重试</td><td class="yes">线索断了！这次没查出来——点“再查一次”，你写的委托还在</td></tr>
+        <tr><td>答对</td><td class="no">回答正确</td><td class="yes">对上了！证据成立</td></tr>
+        <tr><td>答错</td><td class="no">回答错误</td><td class="yes">推理偏差——别急，翻翻推理笔记</td></tr>
+        <tr><td>空输入 / 纯符号</td><td class="no">请输入合法主题</td><td class="yes">先写下想查清的主题吧，一句话也行</td></tr>
+        <tr><td>题量不足</td><td class="no">生成数量不足</td><td class="yes">这次只找到 3 条靠谱线索（想凑 5 条没凑齐）</td></tr>
+        <tr><td>报告低分</td><td class="no">正确率 40%，不及格</td><td class="yes">别灰心，疑点已经帮你圈出来了</td></tr>
+        <tr><td>报告总结兜底</td><td class="no">AI 生成失败</td><td class="yes">这次推理笔记由规则生成，成绩统计不受影响</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 08 交付与确认 ============ -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="sec-no">08</span>
+      <h2>本轮交付 &amp; 需要你确认的事</h2>
+      <span class="sub">本次只重构配色、字体与 SVG 卡通资产；业务流程、功能与布局保持不变，未启动小程序开发</span>
+    </div>
+    <div class="deliver">
+      <p style="font-size:13.5px;line-height:1.8;color:var(--ink-soft)">整套原型共 <b>51 个手机页面状态 + 1 份设计规范 + 1 份总览</b>，全部采用 v0.4 清晰阅读版令牌。顶层旧版 v0.1 原型仅作历史参考保留，不参与当前导航。</p>
+      <div class="deliver-grid">
+        <a class="deliver-item" href="./00-原型总览.html"><b>00 原型总览</b><span>页面地图 · 套件导航 · 确认清单</span></a>
+        <a class="deliver-item" href="./02-核心流程原型草图-M0.html"><b>02 M0 核心流程</b><span>15 屏 · 输入 / 生成 / 答题 / 报告</span></a>
+        <a class="deliver-item" href="./03-M1-学习闭环.html"><b>03 M1 学习闭环</b><span>12 屏 · 手账 / 分析 / 疑点 / 分享</span></a>
+        <a class="deliver-item" href="./04-M2-多源输入与检索.html"><b>04 M2 多源输入</b><span>12 屏 · 网页 / 文档 / 视频 / 来源</span></a>
+        <a class="deliver-item" href="./05-P1P2-商业化与运营.html"><b>05 P1/P2 商业化</b><span>12 屏 · 额度 / 会员 / 复习 / 运营</span></a>
+      </div>
+      <ul class="confirm-list">
+        <li><b>配色与字体：</b>暖纸底 + 深靛蓝 + 克制绯红，宋体标题 + 无衬线正文——是否比旧版明显更易读？是否还需要更亮或更沉稳？</li>
+        <li><b>卡通形象：</b>「小侦」四种表情 + 线索板 / 放大镜 / 足迹 SVG 贴纸——是否喜欢？是否需要增加更多动作（讲解、打字、庆祝）？</li>
+        <li><b>边界与内容：</b>“结案手账”的侦探隐喻是否保留得刚好？有没有哪一屏的文案需要更克制或更活泼？</li>
+        <li><b>下一步：</b>确认后先做高保真细化（可选），还是直接进入 Taro 4 小程序开发？开发前还需要锁定组件库与设计令牌导出方式。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <h3>结案手账 · v0.4 清晰阅读版</h3>
+    <p>本页为整套原型的视觉规范与组件索引。设计只借鉴《名侦探柯南》的侦探卷宗意境，不使用任何原作角色形象、Logo、原画或台词；全部插画与图标均为原创 SVG。当前状态：<b>待你人工确认</b>。</p>
+    <div class="footer-nav">
+      <a href="./00-原型总览.html">← 返回 00 原型总览</a>
+      <a class="ghost" href="./02-核心流程原型草图-M0.html">02 M0 核心流程</a>
+      <a class="ghost" href="./03-M1-学习闭环.html">03 M1 学习闭环 →</a>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

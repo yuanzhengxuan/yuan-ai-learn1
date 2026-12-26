@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 知识闯关 · M1 学习闭环原型草图（名侦探柯南意境 · 结案手账 v0.4 清晰阅读版）</title>
+<link rel="stylesheet" href="./proto.css" />
+<style>
+  .week-bars{display:flex;align-items:flex-end;gap:8px;height:56px;padding:2px 2px 0}
+  .wb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;font-size:9.5px;font-weight:600;color:var(--ink-soft);line-height:1.2}
+  .wb i{display:block;width:100%;border:none;border-radius:5px 5px 3px 3px;background:#CBD9EC}
+  .wb.hot i{background:#EDBE6B}
+  .wb.full i{background:var(--green)}
+  .record-card{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1.5px solid #D5CCBC;border-radius:12px;background:var(--paper-2);box-shadow:0 2px 6px rgba(28,39,56,.05);flex:none}
+  .record-card + .record-card{margin-top:7px}
+  .record-card .rc-main{flex:1;min-width:0}
+  .record-card .rc-t{font-size:12.5px;font-weight:700;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .record-card .rc-s{font-size:10.5px;color:var(--ink-soft);line-height:1.5;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .record-card .rc-n{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1;min-width:42px;text-align:right;flex:none}
+  .rc-n.ok{color:var(--green-deep)}.rc-n.mid{color:var(--yellow-deep)}.rc-n.bad{color:var(--red-deep)}
+  .hint-strip{display:flex;align-items:center;gap:7px;background:var(--paper-2);border:1px dashed #C9C0B2;border-radius:10px;padding:7px 9px;font-size:11px;line-height:1.5;color:var(--ink-soft);flex:none}
+</style>
+</head>
+<body>
+
+<!-- ============ 内联 SVG：原创助手「小侦」+ 图标 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="d-happy" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M53 67 Q60 75 67 67" fill="none" stroke="#111A2D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><path d="M70 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="d-think" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M54 68 Q60 65 66 68" fill="none" stroke="#111A2D" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -5 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><circle cx="75" cy="49" r="3.6" fill="#111A2D"/>
+      <path d="M64 36 L72 33" stroke="#111A2D" stroke-width="3.2" stroke-linecap="round"/>
+      <text x="99" y="25" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="23" font-weight="900" fill="#FFC533" stroke="#111A2D" stroke-width="1.8" paint-order="stroke">?</text>
+    </symbol>
+    <symbol id="d-shock" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <ellipse cx="60" cy="69" rx="4.6" ry="5.6" fill="#D62F3E" stroke="#111A2D" stroke-width="2.6"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="45" cy="49" r="4.4" fill="#111A2D"/><circle cx="43.4" cy="47.4" r="1.4" fill="#fff"/><circle cx="75" cy="49" r="4.4" fill="#111A2D"/><circle cx="73.4" cy="47.4" r="1.4" fill="#fff"/>
+      <path d="M102 20 q7 9 0 14 q-7 -5 0 -14" fill="#5B8DE0" stroke="#111A2D" stroke-width="2.4"/>
+    </symbol>
+    <symbol id="d-cheer" viewBox="0 0 120 132">
+      <path d="M28 36 L19 8 L45 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/><path d="M92 36 L101 8 L75 23 Z" fill="#F9EDD3" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M31 30 L26 15 L40 23 Z" fill="#E7A3A0"/><path d="M89 30 L94 15 L80 23 Z" fill="#E7A3A0"/>
+      <path d="M32 106 L12 86" stroke="#111A2D" stroke-width="5" stroke-linecap="round"/><circle cx="11" cy="84" r="6" fill="#F9EDD3" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M88 106 L108 86" stroke="#111A2D" stroke-width="5" stroke-linecap="round"/><circle cx="109" cy="84" r="6" fill="#F9EDD3" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M30 118 Q27 92 44 82 L76 82 Q93 92 90 118 Z" fill="#22386F" stroke="#111A2D" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M50 82 L60 100 L70 82 Z" fill="#FFFCF4" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M44 86 L60 93 L44 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/><path d="M76 86 L60 93 L76 101 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="60" cy="93.5" r="4.6" fill="#A81F2C" stroke="#111A2D" stroke-width="3"/>
+      <ellipse cx="60" cy="49" rx="35" ry="31" fill="#F9EDD3" stroke="#111A2D" stroke-width="4"/>
+      <ellipse cx="30" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/><ellipse cx="90" cy="61" rx="5" ry="3.2" fill="#EE9C9C" opacity=".55"/>
+      <ellipse cx="60" cy="65" rx="18" ry="11" fill="#FFFCF4" stroke="#111A2D" stroke-width="2.6"/><ellipse cx="60" cy="60" rx="4.2" ry="3.2" fill="#111A2D"/>
+      <path d="M50 66 Q60 80 70 66 Z" fill="#D62F3E" stroke="#111A2D" stroke-width="2.8" stroke-linejoin="round"/>
+      <circle cx="45" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/><circle cx="75" cy="48" r="12" fill="rgba(255,255,255,.35)" stroke="#111A2D" stroke-width="3.5"/>
+      <path d="M57 48 L63 48" stroke="#111A2D" stroke-width="3.5"/><path d="M33 46 L24 41 M87 46 L96 41" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M39 43 L44 38 M69 43 L74 38" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M40 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/><path d="M70 50 q5 -6 10 0" fill="none" stroke="#111A2D" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M103 8 l3.6 8.4 8.4 3.6 -8.4 3.6 -3.6 8.4 -3.6 -8.4 -8.4 -3.6 8.4 -3.6 z" fill="#FFC533" stroke="#111A2D" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 7.2v5l3.4 2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6.4" fill="#D62F3E" stroke="#111A2D" stroke-width="2"/><circle cx="10" cy="8" r="1.8" fill="#fff"/><path d="M12 16.4 L12 22" stroke="#111A2D" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-mag" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 L9.5 18 L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="18" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.3 10.8 L15.7 7.2 M8.3 13.2 L15.7 16.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 8 H16 M8 12 H16 M8 16 H13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin2" viewBox="0 0 24 24"><path d="M12 21 C7 16 4.5 12.8 4.5 9.2 A7.5 7.5 0 0 1 19.5 9.2 C19.5 12.8 17 16 12 21 Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="12" cy="9.3" r="2.5" fill="currentColor"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 21 Q4 14.5 12 14.5 Q20 14.5 20 21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20 V10 M10 20 V4 M16 20 V13 M21 20 H3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="filebar">
+      <span class="code">CASE FILE · 03</span>
+      <span>M1 学习闭环 · 12 个页面状态</span>
+      <span class="right">v0.4 清晰阅读版 · 原型草图 · 待人工确认 · 未启动开发</span>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-top">
+        <span class="tag red rotate">AI 知识闯关 · UI 原型草图</span>
+        <span class="tag navy">M1 · 复盘资产化</span>
+        <span class="tag paper">对应 R-01 ~ R-06</span>
+      </div>
+      <h1>学习闭环：<em>手账 · 分析 · 疑点 · 分享</em></h1>
+      <p>M0 让用户“走完一次”，M1 让每一次闯关都变成可积累的<b>破案手账</b>：报告自动存入卷宗柜，手账页汇总正确率趋势与薄弱点 TOP5，错题按主题归进“疑点档案”，一键围绕薄弱点再练，最后把结案报告做成可保存、可转发的长图与好友同主题入口。</p>
+      <div class="flow-strip">
+        <span class="node">结案报告</span><span class="arr">→</span>
+        <span class="node yellow">自动存档 · 卷宗柜</span><span class="arr">→</span>
+        <span class="node">侦探手账 · 分析</span><span class="arr">→</span>
+        <span class="node red">疑点档案</span><span class="arr">→</span>
+        <span class="node navy">薄弱点再练</span><span class="arr">｜</span>
+        <span class="node green">分享长图</span><span class="arr">→</span>
+        <span class="node">好友同主题闯关</span>
+      </div>
+      <div class="hero-links">
+        <a class="pill-link navy" href="./00-原型总览.html">← 00 原型总览</a>
+        <a class="pill-link" href="./01-设计风格与组件规范.html">01 设计规范</a>
+        <a class="pill-link" href="./02-核心流程原型草图-M0.html">02 M0 核心流程</a>
+        <a class="pill-link on" href="./03-M1-学习闭环.html">03 M1 学习闭环</a>
+        <a class="pill-link" href="./04-M2-多源输入与检索.html">04 M2 多源输入</a>
+        <a class="pill-link" href="./05-P1P2-商业化与运营.html">05 P1/P2 商业化</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid-screens">
+
+    <!-- ============ 01 手账首页 · 学习总览 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">01</span>手账首页 · 学习总览</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>侦探手账</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="gap:6px">
+          <div class="row between">
+            <div><div class="title-md">侦探手账</div><div class="tiny">每一次结案，都算数</div></div>
+            <span class="etag navy">档案 · 第 12 份</span>
+          </div>
+          <div class="kpi-strip">
+            <div class="kpi"><b>12</b><span>累计闯关</span></div>
+            <div class="kpi"><b>60</b><span>累计题数</span></div>
+            <div class="kpi"><b>78%</b><span>总正确率</span></div>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="row between" style="margin-bottom:2px">
+              <span class="label" style="margin-bottom:0"><svg class="ic"><use href="#i-chart"/></svg>近 7 天正确率</span>
+              <span class="tiny">周均 <b class="navy-t">74%</b> ↑ 6%</span>
+            </div>
+            <div class="week-bars">
+              <div class="wb"><i style="height:34%"></i><span>一</span></div>
+              <div class="wb"><i style="height:44%"></i><span>二</span></div>
+              <div class="wb hot"><i style="height:58%"></i><span>三</span></div>
+              <div class="wb"><i style="height:50%"></i><span>四</span></div>
+              <div class="wb hot"><i style="height:72%"></i><span>五</span></div>
+              <div class="wb"><i style="height:64%"></i><span>六</span></div>
+              <div class="wb full"><i style="height:82%"></i><span>日</span></div>
+            </div>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="row between" style="margin-bottom:3px">
+              <span class="label" style="margin-bottom:0"><svg class="ic"><use href="#i-pin"/></svg>待追查疑点 TOP3</span>
+              <span class="tiny">按错题聚合</span>
+            </div>
+            <div class="weak-row">
+              <span class="wn">1</span>
+              <div class="wm"><div class="wt">三次握手<span>错 3 次 · 近 7 天</span></div><div class="wbar"><i style="width:86%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">2</span>
+              <div class="wm"><div class="wt">SYN 洪泛与半连接队列<span>错 2 次</span></div><div class="wbar"><i class="y" style="width:62%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">3</span>
+              <div class="wm"><div class="wt">TIME_WAIT 与 2MSL<span>错 1 次</span></div><div class="wbar"><i class="y" style="width:40%"></i></div></div>
+            </div>
+          </div>
+          <div class="card yellow" style="padding:8px 10px;display:flex;align-items:center;gap:8px">
+            <div class="mascot"><svg width="42" height="46" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+            <div style="flex:1;min-width:0"><div class="b f12">今天先攻克「三次握手」？</div><div class="tiny">约 2 分钟 · 5 道变式题</div></div>
+            <button class="btn sm" type="button" style="width:auto;padding:0 12px">去再练</button>
+          </div>
+          <div class="card" style="padding:8px 10px">
+            <div class="row between" style="margin-bottom:5px"><span class="label" style="margin-bottom:0">最近卷宗</span><span class="tiny navy-t">查看全部 →</span></div>
+            <div class="list-row">
+              <div class="ico-box red" style="width:28px;height:28px;font-size:12px">80</div>
+              <div class="lr-main"><div class="lr-title">TCP 三次握手为什么可靠？</div><div class="lr-sub">今天 14:20 · 中等 · 5 题 · 1 个疑点</div></div>
+              <span class="arrow">›</span>
+            </div>
+          </div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="tabbar">
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></a>
+          <a class="tab on" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-pin2"/></svg></span><span>疑点</span><span class="dot-badge">3</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>M1 主入口（R-02/R-03）：</b>底部 Tab 新增「手账 / 疑点」；首屏只放三件事——累计数据、薄弱点 TOP3、最近卷宗。所有指标都来自已落库的 sessions + answers 聚合，不新增记录成本。</p>
+    </article>
+
+    <!-- ============ 02 学习记录 · 卷宗柜 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">02</span>学习记录 · 卷宗柜</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>卷宗柜</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div><div class="title-md">卷宗柜</div><div class="tiny">共 12 份 · 按时间倒序</div></div>
+            <span class="tag paper">同步中 ✓</span>
+          </div>
+          <div class="seg">
+            <span class="chip on">全部 12</span><span class="chip">高分 7</span><span class="chip">待加强 5</span>
+          </div>
+          <div class="day-group">今天 · 12 月 26 日</div>
+          <div class="record-card">
+            <div class="ico-box red">80</div>
+            <div class="rc-main"><div class="rc-t">TCP 三次握手为什么可靠？</div><div class="rc-s">14:20 · 中等 · 5 题 · 用时 01:32</div><div class="row" style="gap:4px;margin-top:3px"><span class="tag red" style="padding:0 5px;font-size:9.5px;box-shadow:none">1 个疑点</span><span class="tag paper" style="padding:0 5px;font-size:9.5px;box-shadow:none">已分享</span></div></div>
+            <div class="rc-n mid">80</div>
+          </div>
+          <div class="record-card">
+            <div class="ico-box green">100</div>
+            <div class="rc-main"><div class="rc-t">光合作用的过程与意义</div><div class="rc-s">10:08 · 基础 · 5 题 · 用时 01:05</div><div class="row" style="gap:4px;margin-top:3px"><span class="tag green" style="padding:0 5px;font-size:9.5px;box-shadow:none">全对</span><span class="tag paper" style="padding:0 5px;font-size:9.5px;box-shadow:none">薄弱点再练</span></div></div>
+            <div class="rc-n ok">100</div>
+          </div>
+          <div class="day-group">昨天 · 12 月 25 日</div>
+          <div class="record-card">
+            <div class="ico-box navy">60</div>
+            <div class="rc-main"><div class="rc-t">唐朝诗人与代表作速记</div><div class="rc-s">21:16 · 中等 · 10 题 · 用时 03:40</div><div class="row" style="gap:4px;margin-top:3px"><span class="tag red" style="padding:0 5px;font-size:9.5px;box-shadow:none">3 个疑点</span></div></div>
+            <div class="rc-n bad">60</div>
+          </div>
+          <div class="record-card">
+            <div class="ico-box paper">80</div>
+            <div class="rc-main"><div class="rc-t">HTTP 常见状态码</div><div class="rc-s">16:42 · 中等 · 5 题 · 用时 01:48</div></div>
+            <div class="rc-n mid">80</div>
+          </div>
+          <div class="hint-strip"><svg class="ic"><use href="#i-book"/></svg>点开任意卷宗，可回看完整结案报告与逐题解析。</div>
+          <div class="grow"></div>
+          <button class="btn navy sm" type="button">查看学习分析 →</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="tabbar">
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></a>
+          <a class="tab on" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-pin2"/></svg></span><span>疑点</span><span class="dot-badge">3</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>学习记录（R-02）：</b>按时间倒序分组（今天 / 昨天 / 更早）；每张卷宗卡展示主题、时间、难度、题量、用时、得分与标签；筛选仅做“全部 / 高分 / 待加强”三档，点开进 M0 报告页。</p>
+    </article>
+
+    <!-- ============ 03 学习记录 · 新用户空态 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">03</span>学习记录 · 新用户空态</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>卷宗柜</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="center-col" style="margin-top:28px">
+            <span class="sfx navy" style="font-size:16px;transform:rotate(-4deg)">卷宗柜待启用</span>
+            <div class="mascot"><svg width="134" height="147" viewBox="0 0 120 132"><use href="#d-happy"/></svg></div>
+            <div class="title-md text-c" style="margin-top:6px">还没有卷宗</div>
+            <div class="tiny text-c" style="max-width:240px;margin-top:4px">完成第一次闯关后，结案报告会自动存档在这里，手账也会开始记录你的掌握度。</div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <div class="label">存档只需三步</div>
+            <div class="list-check">
+              <div class="li done"><span class="dot">1</span>写下一句话，立案出题</div>
+              <div class="li done"><span class="dot">2</span>逐题核验，查看推理笔记</div>
+              <div class="li now"><span class="dot">3</span>结案后自动收入卷宗柜</div>
+            </div>
+          </div>
+          <div class="say" style="align-self:center;margin-top:6px">第一份卷宗，想查清什么？</div>
+          <div class="grow"></div>
+          <button class="btn" type="button">去立案 · 开始第一次闯关</button>
+          <div class="tiny text-c">不用登录 · 30 秒开闯 · 全程免费</div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="tabbar">
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></a>
+          <a class="tab on" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-pin2"/></svg></span><span>疑点</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>新用户空态：</b>没有任何 sessions 时，不展示空图表和 0 分统计；用“三步存档”解释价值并只留一个主按钮“去立案”，避免新用户误以为功能坏了。</p>
+    </article>
+
+    <!-- ============ 04 学习分析 · 累计数据与趋势 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">04</span>学习分析 · 累计数据与趋势</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>侦探能力报告</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div><div class="title-md">侦探能力报告</div><div class="tiny">数据截至今天 14:30 · 匿名档案</div></div>
+            <span class="tag blue">近 7 天</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><b>12</b><span>闯关次数</span></div>
+            <div class="stat"><b>60</b><span>累计题数</span></div>
+            <div class="stat green"><b>78%</b><span>总正确率</span></div>
+            <div class="stat"><b>01:32</b><span>平均用时</span></div>
+          </div>
+          <div class="card" style="padding:9px 10px 7px">
+            <div class="row between">
+              <span class="label" style="margin-bottom:0"><svg class="ic"><use href="#i-chart"/></svg>正确率趋势</span>
+              <span class="tiny"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:3px"></i>正确率　<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--navy);margin-right:3px"></i>60% 线</span>
+            </div>
+            <svg class="chart-box" viewBox="0 0 300 100" role="img" aria-label="近七次正确率趋势：60、50、75、70、80、75、82">
+              <line x1="24" y1="16" x2="292" y2="16" stroke="#C8BDA8" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <line x1="24" y1="48" x2="292" y2="48" stroke="#1E3366" stroke-width="1.5" stroke-dasharray="5 4"/>
+              <line x1="24" y1="82" x2="292" y2="82" stroke="#111A2D" stroke-width="1.8"/>
+              <text x="0" y="20" font-size="9" fill="#4D5872">100</text><text x="6" y="51" font-size="9" fill="#1E3366">60</text><text x="10" y="80" font-size="9" fill="#4D5872">0</text>
+              <polyline points="42,52 82,62 122,34 162,39 202,26 242,34 278,22" fill="none" stroke="#D62F3E" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+              <polygon points="42,52 82,62 122,34 162,39 202,26 242,34 278,22 278,82 42,82" fill="rgba(214,47,62,.10)"/>
+              <circle cx="42" cy="52" r="4" fill="#FFFCF4" stroke="#D62F3E" stroke-width="2.5"/>
+              <circle cx="82" cy="62" r="4" fill="#FFFCF4" stroke="#D62F3E" stroke-width="2.5"/>
+              <circle cx="122" cy="34" r="4" fill="#FFFCF4" stroke="#D62F3E" stroke-width="2.5"/>
+              <circle cx="162" cy="39" r="4" fill="#FFFCF4" stroke="#D62F3E" stroke-width="2.5"/>
+              <circle cx="202" cy="26" r="4" fill="#FFFCF4" stroke="#D62F3E" stroke-width="2.5"/>
+              <circle cx="242" cy="34" r="4" fill="#FFFCF4" stroke="#D62F3E" stroke-width="2.5"/>
+              <circle cx="278" cy="22" r="5" fill="#FFC533" stroke="#111A2D" stroke-width="2.2"/>
+              <text x="278" y="12" text-anchor="middle" font-size="9.5" font-weight="800" fill="#111A2D">82</text>
+              <text x="42" y="96" text-anchor="middle" font-size="9" fill="#4D5872">20</text><text x="82" y="96" text-anchor="middle" font-size="9" fill="#4D5872">21</text><text x="122" y="96" text-anchor="middle" font-size="9" fill="#4D5872">22</text><text x="162" y="96" text-anchor="middle" font-size="9" fill="#4D5872">23</text><text x="202" y="96" text-anchor="middle" font-size="9" fill="#4D5872">24</text><text x="242" y="96" text-anchor="middle" font-size="9" fill="#4D5872">25</text><text x="278" y="96" text-anchor="middle" font-size="9" fill="#4D5872">26</text>
+            </svg>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="row between" style="margin-bottom:3px">
+              <span class="label" style="margin-bottom:0"><svg class="ic"><use href="#i-pin"/></svg>薄弱知识点 TOP5</span>
+              <span class="tiny">按近 30 天错题数排序</span>
+            </div>
+            <div class="weak-row">
+              <span class="wn">1</span>
+              <div class="wm"><div class="wt">三次握手<span>3 次 · 建议优先</span></div><div class="wbar"><i style="width:90%"></i></div></div>
+              <span class="tag red" style="padding:0 5px;font-size:9.5px;box-shadow:none">再练</span>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">2</span>
+              <div class="wm"><div class="wt">SYN 洪泛与半连接队列<span>2 次</span></div><div class="wbar"><i class="y" style="width:64%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">3</span>
+              <div class="wm"><div class="wt">TIME_WAIT 与 2MSL<span>2 次</span></div><div class="wbar"><i class="y" style="width:64%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">4</span>
+              <div class="wm"><div class="wt">HTTP 缓存头<span>1 次</span></div><div class="wbar"><i class="y" style="width:34%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn g">5</span>
+              <div class="wm"><div class="wt">TCP 滑动窗口<span>1 次</span></div><div class="wbar"><i class="g" style="width:34%"></i></div></div>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn yellow" type="button">针对 TOP1「三次握手」再练 →</button>
+          <div class="disclaimer">统计由作答记录计算 · 内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>个人学习分析（R-03）：</b>四个核心指标全部由代码聚合；趋势图为近 7 次闯关正确率（含 60% 参考线）；薄弱点 TOP5 按 knowledgePoint 聚合错题数并显示强度条，TOP1 直接给“再练”入口。</p>
+    </article>
+
+    <!-- ============ 05 薄弱点 TOP5 · 再练确认 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">05</span>薄弱点 TOP5 · 再练确认</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>侦探能力报告</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="padding-bottom:0">
+          <div class="row between">
+            <div class="title-md">薄弱知识点 TOP5</div>
+            <span class="tag blue">近 30 天</span>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="weak-row">
+              <span class="wn">1</span>
+              <div class="wm"><div class="wt">三次握手<span>3 次 · 来自 2 份卷宗</span></div><div class="wbar"><i style="width:90%"></i></div></div>
+              <span class="tag red" style="padding:0 5px;font-size:9.5px;box-shadow:none">已选</span>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">2</span>
+              <div class="wm"><div class="wt">SYN 洪泛与半连接队列<span>2 次</span></div><div class="wbar"><i class="y" style="width:64%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">3</span>
+              <div class="wm"><div class="wt">TIME_WAIT 与 2MSL<span>2 次</span></div><div class="wbar"><i class="y" style="width:64%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn y">4</span>
+              <div class="wm"><div class="wt">HTTP 缓存头<span>1 次</span></div><div class="wbar"><i class="y" style="width:34%"></i></div></div>
+            </div>
+            <div class="weak-row">
+              <span class="wn g">5</span>
+              <div class="wm"><div class="wt">TCP 滑动窗口<span>1 次</span></div><div class="wbar"><i class="g" style="width:34%"></i></div></div>
+            </div>
+          </div>
+          <div class="mask">
+            <div class="sheet">
+              <div class="handle"></div>
+              <div class="row">
+                <div class="mascot"><svg width="50" height="55" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+                <div style="flex:1"><h4>针对「三次握手」再练一套？</h4><div class="tiny">围绕你近 30 天错得最多的知识点重新出题</div></div>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                <span class="chip sm on">5 题</span><span class="chip sm">中等</span><span class="chip sm blue on">约 2 分钟</span><span class="chip sm">单选 + 判断</span>
+              </div>
+              <div class="card flat" style="padding:7px 9px;background:var(--blue-pale);box-shadow:none">
+                <div class="tiny" style="color:var(--ink)"><b>会考什么：</b>三次握手的必要性、ISN 同步、两次握手为什么不够；题目会换一种问法，不是原题重做。</div>
+              </div>
+              <div class="notice"><svg class="ic"><use href="#i-book"/></svg><span>新一套会单独存为一份卷宗，原报告不受影响。</span></div>
+              <button class="btn" type="button">开始定向再练（5 题）</button>
+              <button class="btn secondary sm" type="button">先练别的疑点</button>
+            </div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>薄弱点再练（R-06）：</b>点 TOP1 的“再练”弹出底部确认层，明确题量、难度、预计时长与考点，防止误触；确认后复用 M0 出题链路，只替换主题/提示词，新会话单独存档。</p>
+    </article>
+
+    <!-- ============ 06 薄弱点再练 · 定向生成中 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">06</span>薄弱点再练 · 定向生成中</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">×</span><span>定向出题中</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="dots"></div>
+          <div class="center-col" style="margin-top:6px">
+            <span class="sfx navy" style="transform:rotate(-4deg);font-size:17px">重新梳理线索…</span>
+            <div class="mascot"><svg width="112" height="123" viewBox="0 0 120 132"><use href="#d-think"/></svg></div>
+            <div class="title-md" style="margin-top:4px">正在为「三次握手」出变式题</div>
+            <div class="tiny text-c">基于你最近 3 次错题 · 换问法再考一遍</div>
+          </div>
+          <div class="bar" style="margin-top:4px"><i style="width:64%"></i></div>
+          <div class="row between tiny"><span>已用时 00:07</span><span>5 题 · 中等 · 定向再练</span></div>
+          <div class="card">
+            <div class="list-check">
+              <div class="li done"><span class="dot">✓</span>圈出最近 3 次错题的共同错因</div>
+              <div class="li now"><span class="dot">●</span>换一种问法出 5 道变式题</div>
+              <div class="li todo"><span class="dot">3</span>核对答案唯一、解析齐全</div>
+              <div class="li todo"><span class="dot">4</span>排好关卡，准备开始</div>
+            </div>
+          </div>
+          <div class="say" style="align-self:center">这次不考死记硬背，专挑你容易掉坑的地方</div>
+          <div class="grow"></div>
+          <div class="notice"><svg class="ic"><use href="#i-book"/></svg><span>本次会标记为「薄弱点再练」，生成失败时保留原卷宗，可直接重试。</span></div>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>定向生成中：</b>沿用 M0 生成中页的进度占位与 45s 看门狗；差异点是明确告知“基于哪类错题、换问法、会标记为再练”，降低用户对“又生成一套”的不确定感。</p>
+    </article>
+
+    <!-- ============ 07 错题本 · 疑点档案 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">07</span>错题本 · 疑点档案</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>疑点档案</span><span class="capsule">••● ◎</span></div>
+        <div class="body">
+          <div class="row between">
+            <div><div class="title-md">疑点档案</div><div class="tiny">答错自动收录 · 按主题归档</div></div>
+            <span class="tag red rotate">3 个待攻克</span>
+          </div>
+          <div class="seg">
+            <span class="chip on">全部 3</span><span class="chip">三次握手 2</span><span class="chip">同步机制 1</span>
+          </div>
+          <div class="q-card bad">
+            <div class="qt"><span class="st">✗</span>#q-2 · 单选<span class="tag red" style="margin-left:auto;padding:0 5px;font-size:9.5px;box-shadow:none">答错</span></div>
+            <div class="qstem">TCP 三次握手为什么能保证可靠传输？</div>
+            <div class="qmeta">你的答案 <b>C</b> · 正确答案 <b>B</b> · 来自 2 份卷宗</div>
+            <div class="row between" style="margin-top:6px"><span class="etag red">知识点 · 三次握手</span><span class="tiny b navy-t">展开疑点 →</span></div>
+          </div>
+          <div class="q-card bad">
+            <div class="qt"><span class="st">✗</span>#q-4 · 单选<span class="tag red" style="margin-left:auto;padding:0 5px;font-size:9.5px;box-shadow:none">答错</span></div>
+            <div class="qstem">SYN 洪泛攻击主要利用了 TCP 的哪个阶段？</div>
+            <div class="qmeta">你的答案 <b>A</b> · 正确答案 <b>C</b> · 来自《TCP 三次握手》</div>
+            <div class="row between" style="margin-top:6px"><span class="etag red">知识点 · 半连接队列</span><span class="tiny b navy-t">展开疑点 →</span></div>
+          </div>
+          <div class="hint-strip"><svg class="ic"><use href="#i-pin2"/></svg>同一知识点反复答错，会在手账里升级为「重点疑点」；共 3 个待攻克疑点。</div>
+          <div class="grow"></div>
+          <button class="btn secondary sm" type="button">查看薄弱点 TOP5 →</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="tabbar">
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></a>
+          <a class="tab on" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-pin2"/></svg></span><span>疑点</span><span class="dot-badge">3</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>错题本（R-05）：</b>答错自动收录，按 knowledgePoint 聚合筛选；卡片直接给出“你的答案 / 正确答案 / 错因摘要”，不必重新答题就能扫一遍；底部导向薄弱点 TOP5 与再练。</p>
+    </article>
+
+    <!-- ============ 08 错题详情 · 疑点档案展开 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">08</span>错题详情 · 疑点档案展开</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>疑点 #q-2</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="row" style="gap:5px">
+            <span class="etag red">知识点 · 三次握手</span><span class="etag">单选 · 第 2 次答错</span>
+          </div>
+          <div class="card case mini">
+            <span class="case-tab red">疑点 #q-2</span>
+            <div class="q-stem" style="margin-top:4px;font-size:13.5px">TCP 三次握手为什么能保证可靠传输？</div>
+          </div>
+          <div class="opt mini correct"><span class="key">B</span><span>确认双方收发能力，并同步初始序列号</span><span class="mark">✓</span></div>
+          <div class="opt mini wrong"><span class="key">C</span><span>主要是防止服务器宕机 <span class="you">你的答案</span></span><span class="mark">✗</span></div>
+          <div class="tiny" style="padding:0 2px">其他选项：A 两次握手也能保证可靠 · D 为了给传输数据加密</div>
+          <div class="result-banner bad"><span class="ico">✗</span><span>推理偏差！<small>这个坑你踩过 2 次，重点看下面</small></span></div>
+          <div class="explain mini">
+            <div class="h"><svg class="ic"><use href="#i-mag"/></svg>错因笔记</div>
+            <p>关键不是“确认在线”，而是双方确认收发能力、同步 ISN；少一次，服务器就无法确认客户端收到了 SYN-ACK。</p>
+          </div>
+          <div class="card" style="padding:8px 10px">
+            <div class="label" style="margin-bottom:3px">它出现在哪些卷宗里</div>
+            <div class="list-row">
+              <div class="ico-box red" style="width:26px;height:26px;font-size:11px">80</div>
+              <div class="lr-main"><div class="lr-title">TCP 三次握手为什么可靠？</div><div class="lr-sub">今天 14:20 · 错选 C</div></div>
+              <span class="tiny navy-t b">回看 ›</span>
+            </div>
+            <div class="list-row">
+              <div class="ico-box navy" style="width:26px;height:26px;font-size:11px">60</div>
+              <div class="lr-main"><div class="lr-title">计算机网络传输层速记</div><div class="lr-sub">12 月 23 日 · 错选 C</div></div>
+              <span class="tiny navy-t b">回看 ›</span>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">再做一道同主题题 →</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>错题详情：</b>复用 M0 的答题反馈组件，但头部改为“疑点 #q-2”；补充“它出现在哪些卷宗里”串起历次错题，帮助用户看到重复犯错的模式；主按钮可触发同类题再练。</p>
+    </article>
+
+    <!-- ============ 09 错题本 · 疑点清零空态 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">09</span>错题本 · 疑点清零空态</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span>疑点档案</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="center-col" style="margin-top:20px">
+            <span class="sfx green" style="transform:rotate(-4deg);font-size:19px">疑点清零！</span>
+            <div class="mascot"><svg width="132" height="145" viewBox="0 0 120 132"><use href="#d-cheer"/></svg></div>
+            <div class="title-md" style="margin-top:6px">没有待攻克的疑点了</div>
+            <div class="tiny text-c" style="max-width:238px;margin-top:4px">答错的题会自动收录在这里；当你把某个知识点真正掌握，它会从“待攻克”里消失。</div>
+          </div>
+          <div class="card" style="margin-top:12px">
+            <div class="label">疑点档案怎么用</div>
+            <div class="list-check">
+              <div class="li done"><span class="dot">1</span>答错自动收录，按知识点归档</div>
+              <div class="li done"><span class="dot">2</span>手账里聚合为薄弱点 TOP5</div>
+              <div class="li now"><span class="dot">3</span>一键再练，用变式题逐个击破</div>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn yellow" type="button">去立案 · 学点新的</button>
+          <div class="disclaimer">内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="tabbar">
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-mag"/></svg></span><span>事务所</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-book"/></svg></span><span>手账</span></a>
+          <a class="tab on" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-pin2"/></svg></span><span>疑点</span></a>
+          <a class="tab" href="#"><span class="tab-ico"><svg class="ic"><use href="#i-user"/></svg></span><span>我的</span></a>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>疑点清零空态：</b>当所有错题被攻克或还没有错题时展示，正向反馈但不催促；同时说明疑点档案的运作方式。M1 里“移出待攻克”由用户主动标记或再次答对实现，P1 再接入 1/3/7 天排期。</p>
+    </article>
+
+    <!-- ============ 10 复盘报告 · 分享面板 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">10</span>复盘报告 · 分享面板</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>结案报告</span><span class="capsule">••• ◎</span></div>
+        <div class="body" style="padding-bottom:0">
+          <div class="share-poster" style="flex:none">
+            <div class="row between">
+              <span class="stamp yellow flat">已结案 · CASE CLOSED</span>
+              <span class="sp-brand">CASE No.0417</span>
+            </div>
+            <div class="sp-score">80<span> 分</span></div>
+            <div class="sp-sub">TCP 三次握手 · 中等 · 5 题 · 用时 01:32</div>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="label" style="margin-bottom:4px"><svg class="ic"><use href="#i-pin"/></svg>待追查疑点</div>
+            <div class="row wrap-row" style="gap:5px"><span class="etag red">三次握手的必要性 ×1</span><span class="etag">知识点 · 三次握手</span></div>
+          </div>
+          <div class="mask">
+            <div class="sheet">
+              <div class="handle"></div>
+              <h4>分享这份结案报告</h4>
+              <div class="tiny">好友点开可看摘要，并直接开一套同主题的题。</div>
+              <div class="share-option">
+                <span class="so-ico"><svg class="ic"><use href="#i-share"/></svg></span>
+                <div class="so-t"><b>发给微信好友 / 群聊</b><span>小程序卡片：主题 + 得分 + 一句话摘要</span></div>
+                <span class="arrow">›</span>
+              </div>
+              <div class="share-option">
+                <span class="so-ico blue"><svg class="ic"><use href="#i-book"/></svg></span>
+                <div class="so-t"><b>生成分享长图</b><span>可保存到相册，含知识总结与二维码</span></div>
+                <span class="arrow">›</span>
+              </div>
+              <div class="share-option">
+                <span class="so-ico yellow"><svg class="ic"><use href="#i-check"/></svg></span>
+                <div class="so-t"><b>复制文字摘要</b><span>适合发朋友圈 / 学习群打卡</span></div>
+                <span class="arrow">›</span>
+              </div>
+              <label class="agreement"><span class="box">✓</span><span>在卡片中显示我的得分（关闭后只展示主题与知识要点）</span></label>
+              <button class="btn secondary sm" type="button">取消</button>
+            </div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>分享入口（R-01/R-04）：</b>报告页点「分享」弹出底部面板，三条路径对应小程序转发、长图保存、复制摘要；默认展示得分，用户可关闭，避免“晒分”压力；分享失败不阻塞学习流程。</p>
+    </article>
+
+    <!-- ============ 11 分享长图 · 海报预览 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">11</span>分享长图 · 海报预览</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>分享长图</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="share-poster">
+            <div class="row between">
+              <span class="sp-brand">CASE REPORT · 结案手账</span>
+              <span class="stamp yellow flat">已结案</span>
+            </div>
+            <div class="sp-title">TCP 三次握手<br>学习复盘</div>
+            <div class="row" style="align-items:flex-end;gap:10px">
+              <div class="sp-score">80<span> 分</span></div>
+              <div class="sp-sub" style="padding-bottom:5px">4 / 5 题正确<br>中等 · 用时 01:32</div>
+            </div>
+            <div class="sp-body">
+              <b>本次知识要点</b><br>
+              ① 三次握手确认双方收发能力，并同步 ISN。<br>
+              ② 少了第三次，服务器无法确认客户端收到 SYN-ACK。<br>
+              ③ <b class="red-t">待追查：</b>三次握手的必要性 ×1
+            </div>
+            <div class="sp-foot">
+              <div class="qr">
+                <svg width="38" height="38" viewBox="0 0 40 40" aria-label="小程序码占位">
+                  <rect x="2" y="2" width="12" height="12" fill="none" stroke="#111A2D" stroke-width="3"/><rect x="6" y="6" width="4" height="4" fill="#111A2D"/>
+                  <rect x="26" y="2" width="12" height="12" fill="none" stroke="#111A2D" stroke-width="3"/><rect x="30" y="6" width="4" height="4" fill="#111A2D"/>
+                  <rect x="2" y="26" width="12" height="12" fill="none" stroke="#111A2D" stroke-width="3"/><rect x="6" y="30" width="4" height="4" fill="#111A2D"/>
+                  <rect x="18" y="4" width="4" height="4" fill="#111A2D"/><rect x="18" y="12" width="4" height="8" fill="#111A2D"/><rect x="18" y="24" width="6" height="4" fill="#111A2D"/><rect x="28" y="20" width="4" height="8" fill="#111A2D"/><rect x="34" y="24" width="4" height="4" fill="#111A2D"/><rect x="22" y="32" width="8" height="4" fill="#111A2D"/><rect x="34" y="32" width="4" height="6" fill="#111A2D"/>
+                </svg>
+              </div>
+              <div class="ft"><b>长按识别 · 开同主题新题</b>侦探手账 · 把每次学习都存成卷宗<br>内容由 AI 生成，仅供学习参考</div>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <span class="chip sm on">展示得分 ✓</span><span class="chip sm on">展示知识要点 ✓</span><span class="chip sm">隐藏疑点</span>
+          </div>
+          <div class="toast" style="align-self:center;margin-top:2px">✓ 长图已保存到相册 · 可发给好友</div>
+          <div class="grow"></div>
+          <button class="btn" type="button">保存到相册</button>
+          <div class="btn-row">
+            <button class="btn secondary sm" type="button">发给微信好友</button>
+            <button class="btn yellow sm" type="button">换一张版式</button>
+          </div>
+          <div class="tiny text-c">长图由结构化报告本地绘制，不额外调用模型</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>分享长图（R-04）：</b>长图内容全部来自结构化 Report（主题、得分、题量、用时、要点、薄弱点），用 canvas 本地绘制；用户可勾选展示项；“换一张版式”留作 P2 档案强化（E-09）。</p>
+    </article>
+
+    <!-- ============ 12 好友视角 · 分享报告摘要 ============ -->
+    <article class="screen-cell">
+      <div class="screen-label"><span class="n">12</span>好友视角 · 分享报告摘要</div>
+      <div class="phone">
+        <div class="sb"><span>9:41</span><span class="right">●●● ▮</span></div>
+        <div class="nav"><span class="back">‹</span><span>好友分享的报告</span><span class="capsule">••• ◎</span></div>
+        <div class="body">
+          <div class="friend-head"><span class="av">杰</span><span>阿杰 分享了一份结案报告</span><span class="tag paper" style="margin-left:auto;box-shadow:none">来自好友</span></div>
+          <div class="friend-bubble">
+            <div class="title-md" style="font-size:20px">TCP 三次握手 · 结案报告</div>
+            <div class="row" style="margin-top:8px;align-items:flex-end;gap:10px">
+              <div style="font-family:var(--font-display);font-size:40px;line-height:1;color:var(--red)">80<span style="font-size:13px;font-family:var(--font-body);color:var(--ink-soft);margin-left:2px">分</span></div>
+              <div class="tiny" style="padding-bottom:3px">4 / 5 题正确<br>中等 · 用时 01:32</div>
+              <div class="mascot" style="margin-left:auto"><svg width="54" height="59" viewBox="0 0 120 132"><use href="#d-cheer"/></svg></div>
+            </div>
+            <div class="row wrap-row" style="gap:5px;margin-top:6px"><span class="etag red">薄弱点 · 三次握手</span><span class="etag">5 题 · 中等</span></div>
+          </div>
+          <div class="card" style="padding:9px 10px">
+            <div class="label" style="margin-bottom:4px"><svg class="ic"><use href="#i-book"/></svg>他学到的 3 个要点</div>
+            <div class="summary-list" style="margin-top:0;display:flex;flex-direction:column;gap:5px">
+              <div class="tiny-ink" style="display:flex;gap:6px"><b style="color:var(--red-deep)">1</b>三次握手让双方确认收发能力，并同步初始序列号（ISN）。</div>
+              <div class="tiny-ink" style="display:flex;gap:6px"><b style="color:var(--red-deep)">2</b>缺少第三次握手，服务器无法确认客户端已收到自己的 SYN-ACK。</div>
+              <div class="tiny-ink" style="display:flex;gap:6px"><b style="color:var(--red-deep)">3</b>下次复习重点：为什么两次不够、SYN 洪泛与半连接队列。</div>
+            </div>
+          </div>
+          <div class="notice blue"><svg class="ic"><use href="#i-mag"/></svg><span>这是好友分享的摘要，不是他的完整答题记录。你也可以用同主题开一套自己的题。</span></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">我也要闯一套同主题题 →</button>
+          <button class="btn secondary sm" type="button">先看完整知识要点</button>
+          <div class="disclaimer">报告内容由 AI 生成，仅供学习参考</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>好友打开分享（R-01）：</b>通过 shareId 读取公开摘要，不暴露 openid 与逐题作答；卡片含标题 + 得分 + 主题，好友可直接“开同主题新题”完成获客闭环；若关闭分数展示则隐藏分数区。</p>
+    </article>
+
+  </main>
+
+  <footer class="footer">
+    <h3>本套说明与下一步</h3>
+    <p>本页是 <b>M1 学习闭环 · 12 个页面状态</b>（一行三列、响应式；手机画布 360×760），沿用 01 设计规范与 proto.css 组件，不启动任何小程序开发。覆盖 R-01 分享报告、R-02 学习记录、R-03 个人分析、R-04 报告存档 / 长图、R-05 错题本、R-06 薄弱点再练。</p>
+    <ul>
+      <li>页面节奏：手账总览 → 卷宗柜 → 分析趋势 → 薄弱点确认 → 定向生成 → 疑点档案 → 错题详情 → 疑点清零 → 分享面板 → 长图预览 → 好友视角。</li>
+      <li>数据口径：所有统计由 sessions / answers 聚合，不新增库表；长图由结构化报告本地绘制；分享页只暴露摘要。</li>
+      <li>需你确认：① 手账 / 卷宗柜 / 疑点档案这套命名是否顺手；② 是否保留“分析页 + 手账首页”两层，还是合并成一页；③ 好友分享是否默认展示分数。</li>
+    </ul>
+    <div class="footer-nav">
+      <a href="./00-原型总览.html">← 返回 00 原型总览</a>
+      <a class="ghost" href="./02-核心流程原型草图-M0.html">02 M0 核心流程</a>
+      <a class="ghost" href="./04-M2-多源输入与检索.html">下一套：04 M2 多源输入与检索 →</a>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
