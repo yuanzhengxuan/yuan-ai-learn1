@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>可点击演示 · 核心闭环 + 我的 | AI 知识闯关学习小程序</title>
+<link rel="stylesheet" href="proto.css">
+<style>
+  /* 演示页专属：右侧控制面板 */
+  .phone--solo{justify-self:center}
+  .panel .hd{padding:12px 14px}
+  .panel .hd>.h3{margin-bottom:8px}
+  .jumps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .jumps .btn{min-height:40px;font-size:16px;box-shadow:var(--shadow-sm)}
+  .switch{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#fff;border:2px solid var(--ink);
+    border-radius:var(--r-chip);cursor:pointer;font-size:14px;font-weight:700}
+  .switch input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+  .readout{font:700 12px/1.7 var(--font-num);color:var(--ink-2);word-break:break-all}
+  .readout b{color:var(--blue-d)}
+  .demo-note{font-size:13px;line-height:1.6;color:var(--ink-2)}
+  .demo-note b{color:var(--ink)}
+  .sheet .mascot{align-self:center}
+  .tabbar a,.navbar__back,.opt[role="button"],[data-act],[data-go]{cursor:pointer}
+  .opt[role="button"]:focus-visible{outline-offset:3px}
+  .linkish{background:transparent;box-shadow:none;border-color:transparent;text-decoration:underline;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<header class="docbar">
+  <span class="docbar__brand">AI 知识闯关 · 漫画风原型</span>
+  <nav>
+    <a href="00-设计风格.html">设计风格</a>
+    <a href="01-核心流程-M0.html">M0 核心闭环</a>
+    <a href="02-学习闭环-M1.html">M1 学习闭环</a>
+    <a href="03-多源输入-M2.html">M2 多源输入</a>
+    <a href="04-商业化与运营-P1P2.html">P1/P2 商业化与运营</a>
+    <a class="is-here" href="05-可点击演示.html">可点击演示</a>
+  </nav>
+  <span class="docbar__ver">v0.6 高保真 · 风格已确认</span>
+</header>
+
+<section class="dochead">
+  <h1>可点击演示 · 核心闭环 + 我的</h1>
+  <p>静态画板说明“长什么样”，这一页说明“怎么用”。左边手机里可以真实点击：输入主题 → 出题 → 逐题作答并即时讲解 → 成绩单与总结 → 再练一套；底部「我的」里有学习记录、学习分析、错题本与薄弱点再练。题库是手写的示例题，所有状态都存在浏览器本地。</p>
+  <div class="meta">
+    <span class="tag">画布 375 × 812</span><span class="tag tag--type">覆盖：M0 全部 + M1 主路径 + P1 额度墙</span>
+    <span class="tag tag--warn">数据仅存本机 localStorage</span>
+  </div>
+</section>
+
+<main class="demo-page">
+  <figure class="frame phone--solo">
+    <div class="phone"><div class="screen" data-w="375" data-nav="home" data-title="AI 知识闯关" data-tab="home">
+      <div class="view" id="view"></div>
+    </div></div>
+  </figure>
+
+  <aside class="panel">
+    <div class="hd">
+      <div class="h3">怎么玩</div>
+      <p class="demo-note">在手机里点：<b>输入主题 → 开始闯关 → 选答案 → 提交 → 下一题 → 查看报告</b>；报告页可「再练一套」「逐题回看」「分享」。底部「我的」里有记录 / 分析 / 错题本。<b>答题中途点左上角返回再回来</b>，可以看到断点恢复。</p>
+    </div>
+    <div class="hd">
+      <div class="h3">流程直达</div>
+      <div class="jumps">
+        <button class="btn" data-go="input">输入页</button>
+        <button class="btn" data-go="me">我的</button>
+        <button class="btn" data-go="records">学习记录</button>
+        <button class="btn" data-go="analysis">学习分析</button>
+        <button class="btn" data-go="wrongbook">错题本</button>
+        <button class="btn" data-go="paywall">额度用尽</button>
+      </div>
+    </div>
+    <div class="hd">
+      <div class="h3">开发开关 · 模拟异常</div>
+      <div class="stack stack--6">
+        <label class="switch"><input type="checkbox" data-flag="login">模拟登录失败（LOGIN_FAILED）</label>
+        <label class="switch"><input type="checkbox" data-flag="timeout">模拟生成超时（LLM_TIMEOUT）</label>
+        <label class="switch"><input type="checkbox" data-flag="short">模拟题数不足（少 1 题）</label>
+        <label class="switch"><input type="checkbox" data-flag="fallback">报告总结走规则兜底</label>
+        <div class="grid2" style="margin-top:4px">
+          <button class="btn btn--sm" data-dev="resetQuota">重置今日额度</button>
+          <button class="btn btn--sm" data-dev="clearAll">清空全部记录</button>
+        </div>
+      </div>
+    </div>
+    <div class="hd">
+      <div class="h3">当前状态</div>
+      <div class="readout" id="readout"></div>
+    </div>
+    <div class="hd hd--flat hd--dash">
+      <p class="demo-note tiny">示例题库 3 套：TCP 三次握手 10 题 / 教资·学习动机理论 7 题 / 光合作用 6 题，单选 ： 判断 ≈ 4 : 1，带难度、知识点、解析与错因。输入其他主题会退回 TCP 题库并在首题提示。</p>
+    </div>
+  </aside>
+</main>
+
+<script src="proto.js"></script>
+<script>
+(function () {
+  'use strict';
+  var P = window.PROTO;
+  var K = { hist: 'yp.demo.history', sess: 'yp.demo.session', quota: 'yp.demo.quota' };
+  var LEVEL = { easy: { n: '基础', c: 'easy' }, mid: { n: '中等', c: 'mid' }, hard: { n: '进阶', c: 'hard' } };
+
+  /* ---------- 本地存储 ---------- */
+  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function drop(k) { try { localStorage.removeItem(k); } catch (e) { } }
+  function hist() { return load(K.hist, []); }
+  function quota() { var q = load(K.quota, null); return q === null ? 3 : q; }
+  function setQuota(n) { save(K.quota, n); }
+
+  /* ---------- 示例题库（手写，非模型生成） ---------- */
+  var BANK = {
+    'TCP 三次握手': {
+      summary: [
+        '三次握手依次交换 SYN、SYN+ACK、ACK，本质是同步双方初始序号并确认收发能力。',
+        '第二次握手后服务端处于 SYN-RCVD，收到第三次 ACK 才进入 ESTABLISHED。',
+        '相比两次握手，三次握手能防止已失效的连接请求造成无效连接。',
+        'SYN 与 FIN 各消耗一个序号，确认号 = 对方序号 + 1。',
+        '下次复习重点：各阶段状态迁移（LISTEN → SYN-SENT → SYN-RCVD → ESTABLISHED）。'
+      ],
+      qs: [
+        { t: 'single', lv: 'easy', q: '客户端发出的第一个握手报文，携带的标志位是？', opts: ['SYN', 'ACK', 'FIN', 'RST'], a: 'A', kp: '握手标志位',
+          ex: '第一次握手由客户端发出 SYN=1、seq=x 的报文，请求建立连接；此时客户端进入 SYN-SENT。', why: '把建立连接用的 SYN 和确认用的 ACK 弄混了。' },
+        { t: 'single', lv: 'mid', q: '第二次握手报文中，服务端携带的标志位是？', opts: ['SYN', 'SYN + ACK', 'ACK', 'FIN'], a: 'B', kp: '握手标志位',
+          ex: '第二次握手由服务端发出，同时带上 SYN 和 ACK：SYN 用来同步服务端自己的初始序号，ACK 用来确认客户端的 SYN。', why: '漏掉了服务端也要同步自己的序号，所以 SYN 和 ACK 要一起发。' },
+        { t: 'single', lv: 'mid', q: '第二次握手后，服务端所处的状态是？', opts: ['LISTEN', 'ESTABLISHED', 'SYN-SENT', 'SYN-RCVD'], a: 'D', kp: '握手状态迁移',
+          ex: '第二次握手后服务端已发出 SYN+ACK，但还没收到第三次确认，此时处于 SYN-RCVD（同步收到）状态。', why: '把「已发出确认」和「连接已建立」混为一谈。' },
+        { t: 'single', lv: 'mid', q: '第三次握手完成后，客户端所处的状态是？', opts: ['SYN-SENT', 'SYN-RCVD', 'ESTABLISHED', 'TIME-WAIT'], a: 'C', kp: '握手状态迁移',
+          ex: '客户端发出第三次握手的 ACK 后立即进入 ESTABLISHED；服务端要收到这个 ACK 后才进入 ESTABLISHED。', why: '记成了双方同时进入 ESTABLISHED，其实客户端早一步。' },
+        { t: 'single', lv: 'mid', q: '设客户端初始序号为 x，第二次握手中服务端确认号（ack）的值是？', opts: ['x', 'x + 1', 'y', 'y + 1'], a: 'B', kp: '序号同步',
+          ex: 'SYN 报文消耗一个序号，所以服务端确认的是 x+1，含义是「x 号已收到，下一次请从 x+1 发」。', why: '忘了 SYN 本身要消耗一个序号。' },
+        { t: 'single', lv: 'mid', q: '第一次握手发出后、收到应答前，客户端所处的状态是？', opts: ['CLOSED', 'LISTEN', 'SYN-SENT', 'ESTABLISHED'], a: 'C', kp: '握手状态迁移',
+          ex: '客户端发送 SYN 后进入 SYN-SENT（同步已发送），等待服务端的 SYN+ACK。', why: 'LISTEN 是服务端被动打开时的状态，客户端不会进入。' },
+        { t: 'single', lv: 'hard', q: '三次握手相比两次握手，主要解决的问题是？', opts: ['防止已失效的连接请求造成无效连接', '加快传输速度', '减少报文头部开销', '支持多路复用'], a: 'A', kp: '为什么是三次',
+          ex: '已失效的 SYN 若迟到抵达，两次握手下服务端会单方面建立连接并空等数据；三次握手让客户端有机会用 ACK 否决这条连接。', why: '把「三次」理解成了性能上的考虑，其实是为了可靠性。' },
+        { t: 'single', lv: 'hard', q: '客户端发出的第三次握手 ACK 在途中丢失，下列说法正确的是？', opts: ['连接建立失败，必须重新握手', '服务端会重传 SYN+ACK，客户端收到后再补发 ACK', '客户端此时不能发送数据', '服务端将永远停留在 SYN-RCVD'], a: 'B', kp: '握手可靠性',
+          ex: '客户端此时已是 ESTABLISHED，可以直接发送数据；服务端没收到 ACK 会重传 SYN+ACK，客户端收到后用 ACK 回应。', why: '忽略了 TCP 的重传机制，也忽略了客户端先进入 ESTABLISHED 这一点。' },
+        { t: 'judge', lv: 'easy', q: '三次握手完成后，通信双方均可发送和接收数据，即进入全双工通信状态。', a: 'A', kp: '连接建立',
+          ex: '握手完成后连接进入 ESTABLISHED，双方都已确认彼此的收发能力并同步了序号，可双向同时传输数据。', why: '把全双工和「同一时刻只能一方发送」的半双工混淆了。' },
+        { t: 'judge', lv: 'mid', q: 'SYN 报文不携带数据，所以不消耗序号，第一个数据字节的序号仍是初始序号 x。', a: 'B', kp: '序号同步',
+          ex: 'SYN 和 FIN 虽然不携带数据，但各消耗一个序号，因此第一个数据字节的序号是 x+1。', why: '记错了规则：不携带数据 ≠ 不消耗序号。' }
+      ]
+    },
+    '教资·学习动机理论': {
+      summary: [
+        '按来源分内部 / 外部动机，按与学习活动的关系分直接 / 间接动机。',
+        '奥苏贝尔把成就动机分为认知、自我提高、附属三种内驱力，后两种属于外部动机。',
+        '耶克斯–多德森定律：动机与效率呈倒 U 形，任务越难最佳水平越低。',
+        '成就动机：追求成功者选中度难度，避免失败者选极端难度。',
+        '下次复习重点：三种内驱力的区分与典型例子。'
+      ],
+      qs: [
+        { t: 'single', lv: 'easy', q: '学生为了获得家长的奖励而学习，这种学习动机属于？', opts: ['内部动机', '外部动机', '认知内驱力', '生理性动机'], a: 'B', kp: '动机分类',
+          ex: '由学习活动之外的外部诱因（奖励、表扬、避免惩罚）引发的动机属于外部动机；对学习内容本身的兴趣才是内部动机。', why: '把「奖励」误判成对学习内容本身的兴趣。' },
+        { t: 'single', lv: 'mid', q: '奥苏贝尔认为，学生为了赢得地位和自尊而学习的动机属于？', opts: ['认知内驱力', '自我提高内驱力', '附属内驱力', '内部动机'], a: 'B', kp: '三种内驱力',
+          ex: '自我提高内驱力指向成就与地位：把成就看作赢得地位和自尊的根源，属于外部动机。', why: '把「地位与自尊」和「附属于长者」混淆了。' },
+        { t: 'single', lv: 'mid', q: '根据耶克斯–多德森定律，完成复杂任务时，最佳动机水平应？', opts: ['越高越好', '偏高', '中等偏低', '与任务难度无关'], a: 'C', kp: '耶克斯–多德森定律',
+          ex: '动机与效率呈倒 U 形曲线：任务越复杂，最佳动机水平越低，中等偏低最有利于完成复杂任务。', why: '默认「动机越强效率越高」，忽略了倒 U 曲线。' },
+        { t: 'single', lv: 'mid', q: '学生因对某门课本身感兴趣而主动学习，按学习活动与动机的关系，这属于？', opts: ['直接动机', '间接动机', '外部动机', '自我提高内驱力'], a: 'A', kp: '动机分类',
+          ex: '直接动机与学习活动本身直接相连，如对知识本身的兴趣；间接动机由学习结果（升学、就业等）引起。', why: '把「兴趣」错归到结果性的间接动机。' },
+        { t: 'single', lv: 'mid', q: '马斯洛需要层次中，「希望被同学接纳、融入班集体」主要对应的需要是？', opts: ['生理需要', '安全需要', '归属与爱的需要', '自我实现需要'], a: 'C', kp: '马斯洛需要层次',
+          ex: '归属与爱的需要指向友谊、归属与被接纳；融入集体正属于这一层。', why: '把「融入集体」与「被人尊重」混淆了。' },
+        { t: 'judge', lv: 'easy', q: '内部动机比外部动机更稳定、更持久，教学中应设法培养内部动机。', a: 'A', kp: '动机分类',
+          ex: '内部动机源于兴趣与求知欲，作用更持久；外部动机见效快，但容易依赖外部诱因。', why: '认为外部奖励更强，所以外部动机一定更持久。' },
+        { t: 'judge', lv: 'mid', q: '成就动机理论中，避免失败者更倾向于选择特别容易或特别难的任务。', a: 'A', kp: '成就动机',
+          ex: '阿特金森指出：避免失败者倾向选难度极端的任务，因为失败可以被归因于外部；追求成功者才偏爱中等难度。', why: '把「追求成功者选中度难度」与「避免失败者选极端难度」记反了。' }
+      ]
+    },
+    '光合作用': {
+      summary: [
+        '光反应在类囊体膜上进行：水的光解释放 O₂，生成 ATP 和 NADPH。',
+        '暗反应（卡尔文循环）在叶绿体基质中进行：CO₂ 固定 → C3 还原 → RuBP 再生。',
+        '氧气中的氧全部来自水；CO₂ 中的碳进入 C3，最终转化为糖类。',
+        '光反应为暗反应供能供氢，暗反应为光反应提供 ADP、NADP⁺ 等原料。',
+        '下次复习重点：环境条件突变时 C3 / C5 含量的变化。'
+      ],
+      qs: [
+        { t: 'single', lv: 'easy', q: '光合作用释放的氧气，其中的氧来源于？', opts: ['二氧化碳', '水', '葡萄糖', '叶绿素'], a: 'B', kp: '光反应',
+          ex: '光反应阶段水在类囊体膜上光解，释放 O₂；氧气中的氧全部来自水。', why: '误以为氧气来自 CO₂ 的分解。' },
+        { t: 'single', lv: 'mid', q: '光合作用中，ATP 和 NADPH 产生于哪个阶段？', opts: ['光反应', '卡尔文循环', 'CO₂ 固定', 'C3 还原'], a: 'A', kp: '光反应',
+          ex: '光反应在类囊体膜上进行，把光能转化为 ATP 与 NADPH 中的活跃化学能，供暗反应使用。', why: '把能量转换的场所与 CO₂ 固定的场所混淆。' },
+        { t: 'single', lv: 'mid', q: '卡尔文循环中，CO₂ 的受体是？', opts: ['RuBP（核酮糖二磷酸）', '3-磷酸甘油酸', '葡萄糖', 'NADPH'], a: 'A', kp: '暗反应',
+          ex: 'CO₂ 在 Rubisco 催化下与 RuBP 结合，生成两分子 3-磷酸甘油酸，这一步叫 CO₂ 固定。', why: '把「产物 3-PGA」与「受体 RuBP」记混了。' },
+        { t: 'single', lv: 'mid', q: '暗反应（卡尔文循环）发生的场所是？', opts: ['类囊体膜', '叶绿体基质', '细胞质基质', '线粒体基质'], a: 'B', kp: '暗反应',
+          ex: '卡尔文循环在叶绿体基质中进行，利用光反应提供的 ATP 和 NADPH 把 CO₂ 还原为糖。', why: '把光反应（类囊体膜）与暗反应（基质）的场所弄反。' },
+        { t: 'single', lv: 'hard', q: '若突然停止光照，短时间内叶绿体中 C3（3-磷酸甘油酸）的含量将？', opts: ['上升', '下降', '不变', '先升后降'], a: 'A', kp: '光暗反应联系',
+          ex: '停光后 ATP 和 NADPH 减少，C3 的还原受阻，而 CO₂ 固定仍在生成 C3，所以 C3 含量上升（C5 下降）。', why: '没分清 C3 的来源（固定）和去路（还原）。' },
+        { t: 'judge', lv: 'mid', q: '暗反应不需要光直接参与，因此在黑暗中可以持续不断地进行。', a: 'B', kp: '光暗反应联系',
+          ex: '暗反应本身不需要光，但依赖光反应提供的 ATP 和 NADPH，黑暗中只能短暂进行。', why: '把「不需要光直接参与」误解为「可与光反应完全脱离」。' }
+      ]
+    }
+  };
+
+  /* ---------- 状态 ---------- */
+  var S = {
+    view: 'input', stack: [],
+    topic: '', level: 'mid', count: 5, kps: null,
+    err: null, flags: { login: false, timeout: false, short: false, fallback: false },
+    gen: null, quiz: null, report: null, resume: null,
+    wrongIdx: -1, sheet: null
+  };
+  S.resume = load(K.sess, null);
+
+  var view = document.getElementById('view');
+  var screen = view.parentElement;
+
+  /* ---------- 小工具 ---------- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function mmss(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function fmtDate(t) { var d = new Date(t); return (d.getMonth() + 1) + '-' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function pctOf(r) { return Math.round(r.correct / r.qs.length * 100); }
+  function mascot(cast, mood, size, style) { return '<div class="mascot mascot--' + size + '" data-cast="' + cast + '" data-mood="' + mood + '"' + (style ? ' style="' + style + '"' : '') + '></div>'; }
+  function ic(name, cls) { return P.iconEl(name, cls); }
+  function bIc(name) { return '<span class="banner__ic">' + ic(name) + '</span>'; }
+  function levelChips() { return ['easy', 'mid', 'hard'].map(function (l) { return '<span class="chip ' + (l === 'easy' ? 'chip--easy' : l === 'hard' ? 'chip--hard' : 'chip--mid') + (S.level === l ? ' chip--on' : '') + '" data-act="level" data-v="' + l + '">' + LEVEL[l].n + '</span>'; }).join(''); }
+  function countChips() { return [5, 10].map(function (n) { return '<span class="chip' + (S.count === n ? ' chip--on' : '') + '" data-act="count" data-v="' + n + '">' + n + ' 题</span>'; }).join(''); }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function empty(cast, mood, t, s, go, btn) { return '<div class="body body--center">' + mascot(cast, mood, 'l', 'margin-top:40px') + '<div class="h1" style="margin-top:6px">' + t + '</div><div class="small muted" style="margin-top:4px">' + s + '</div><button class="btn btn--primary" style="margin-top:auto;margin-bottom:60px" data-go="' + go + '">' + btn + '</button></div>'; }
+
+  /* 按难度排序取题：判断题约 1/5，放在靠后位置 */
+  function pick(all, level, n) {
+    var order = level === 'easy' ? ['easy', 'mid', 'hard'] : level === 'hard' ? ['hard', 'mid', 'easy'] : ['mid', 'easy', 'hard'];
+    var sorted = all.slice().sort(function (a, b) { return order.indexOf(a.lv) - order.indexOf(b.lv); });
+    var needJ = n >= 10 ? 2 : (n >= 5 ? 1 : 0), needS = n - needJ;
+    var singles = shuffle(sorted.filter(function (q) { return q.t === 'single'; }).slice(0, needS));
+    var judges = shuffle(sorted.filter(function (q) { return q.t === 'judge'; }).slice(0, needJ));
+    var out = singles.slice(), at = Math.max(1, Math.floor(out.length * 0.75));
+    if (judges[0]) out.splice(at, 0, judges[0]);
+    if (judges[1]) out.push(judges[1]);
+    return out;
+  }
+  function weakOf(list) {
+    var m = {};
+    list.forEach(function (x) { if (!x.ok) m[x.q.kp] = (m[x.q.kp] || 0) + 1; });
+    return Object.keys(m).map(function (k) { return { kp: k, n: m[k] }; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function weakAll() {
+    var m = {};
+    hist().forEach(function (r) { r.qs.forEach(function (q) { if (!q._ok) m[q.kp] = (m[q.kp] || 0) + 1; }); });
+    return Object.keys(m).map(function (k) { return { kp: k, n: m[k] }; }).sort(function (a, b) { return b.n - a.n; });
+  }
+  function wrongAll() {
+    var map = {}, out = [];
+    hist().forEach(function (r) { r.qs.forEach(function (q) {
+      if (q._ok) return;
+      if (map[q.q]) { map[q.q].n++; return; }
+      var it = { q: q, topic: r.topic, _sel: q._sel, n: 1, at: r.at };
+      map[q.q] = it; out.push(it);
+    }); });
+    return out;
+  }
+  function streakDays(h) {
+    var set = {}; h.forEach(function (r) { set[dayKey(r.at)] = 1; });
+    var d = new Date(), n = 0;
+    while (set[dayKey(d.getTime())]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function chartSvg(p) {
+    var n = p.length, x0 = 36, x1 = 290;
+    var xs = n === 1 ? [163] : p.map(function (_, i) { return x0 + (x1 - x0) * i / (n - 1); });
+    var ys = p.map(function (v) { return 110 - v * 0.9; });
+    var line = ''; xs.forEach(function (x, i) { line += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + ys[i].toFixed(1); });
+    var dots = xs.map(function (x, i) { return '<circle cx="' + x.toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="4.5" fill="#fff" stroke="#23211D" stroke-width="2.5"/>'; }).join('');
+    var ty = Math.max(14, ys[n - 1] - 14);
+    return '<svg class="chart" viewBox="0 0 300 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="最近 ' + n + ' 次正确率折线图">' +
+      '<g stroke="#E2D8C0" stroke-width="1.5"><path d="M30 20H292M30 65H292M30 110H292"/></g>' +
+      '<g font-size="10" fill="#8A8376" text-anchor="end" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif"><text x="26" y="24">100</text><text x="26" y="69">50</text><text x="26" y="114">0</text></g>' +
+      (n > 1 ? '<path d="' + line + '" fill="none" stroke="#2F6BDE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' : '') + dots +
+      '<circle cx="' + xs[n - 1].toFixed(1) + '" cy="' + ys[n - 1].toFixed(1) + '" r="7" fill="#FFD43B" stroke="#23211D" stroke-width="3"/>' +
+      '<text x="' + xs[n - 1].toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#B8321F" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif">' + p[n - 1] + '%</text></svg>';
+  }
+  function optHtml(q, sel, locked, burstFor, burstHtml) {
+    var judge = q.t === 'judge', list = judge ? ['正确', '错误'] : q.opts;
+    return list.map(function (t, k) {
+      var key = 'ABCD'[k];
+      var st = locked ? (key === q.a ? 'is-correct' : (key === sel ? 'is-wrong' : 'is-dim')) : (sel === key ? 'is-selected' : '');
+      var mk = key === burstFor ? '' : locked && key === q.a ? '<span class="opt__mk">' + ic('check') + '</span>' : locked && key === sel ? '<span class="opt__mk">' + ic('cross') + '</span>' : '';
+      var body = judge ? key + '</span>' + t + '<small>' + ic(key === 'A' ? 'check' : 'cross') + '</small>' + mk
+                       : key + '</span><span class="opt__txt">' + esc(t) + '</span>' + mk;
+      return '<div class="opt' + (judge ? ' opt--judge' : '') + (st ? ' ' + st : '') + (locked ? ' is-locked' : '') + '"' +
+        (locked ? '' : ' role="button" tabindex="0" data-act="pick" data-v="' + key + '"') + '>' + (key === burstFor ? burstHtml : '') + '<span class="opt__key">' + body + '</div>';
+    }).join('');
+  }
+
+  /* ---------- 视图模板 ---------- */
+  var TPL = {};
+
+  TPL.input = function () {
+    var err = S.err, r = S.resume;
+    var bubble = err ? esc(err.t) : '今天想学点啥？<br><span class="small muted" style="font-weight:600">写一句话，我来出题</span>';
+    return '<div class="body">' +
+      (r ? '<div class="banner banner--info">' + bIc('refresh') + '<span class="grow">上次「' + esc(r.topic) + '」答到第 ' + (r.idx + 1) + ' 题</span><span class="chip chip--on" data-act="resume" style="padding:3px 10px">继续</span></div>' : '') +
+      '<div class="hero">' + mascot(err ? 'pi' : 'dan', err ? 'symp' : 'idle', 's', err ? '' : 'animation:bob 1.6s ease-in-out infinite') +
+        '<div class="bubble' + (err ? ' bubble--red' : '') + '">' + bubble + '</div></div>' +
+      '<div class="ruled' + (err ? ' ruled--err' : '') + '"><textarea id="topic" rows="4" maxlength="600" placeholder="我想学……（一句话或一段话）">' + esc(S.topic) + '</textarea>' +
+        '<div class="ruled__count" id="cnt">' + S.topic.length + ' / 500</div></div>' +
+      (err ? '<div class="err">' + ic('warn', 'ic--s') + esc(err.msg) + '</div>' : '') +
+      '<div class="fieldrow"><span class="lbl">难度</span><div class="seg">' + levelChips() + '</div></div>' +
+      '<div class="fieldrow"><span class="lbl">题量</span><div class="seg">' + countChips() + '</div></div>' +
+      '<div><div class="lbl" style="width:auto">没想好？试试：</div><div class="flow" style="margin-top:8px">' +
+        Object.keys(BANK).map(function (t) { return '<span class="chip chip--ghost" data-act="try" data-v="' + esc(t) + '">' + t + '</span>'; }).join('') + '</div></div>' +
+      '<div class="mt-auto stack stack--6">' +
+        '<button class="btn btn--primary btn--block" data-act="start">开始闯关</button>' +
+        '<div class="center small muted">免登录 · 今日剩余 ' + quota() + ' / 3 组</div>' +
+        '<div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>' +
+      '</div>';
+  };
+
+  TPL.loginFail = function () {
+    return '<div class="body body--center">' + mascot('dan', 'ouch', 'l', 'margin-top:70px') +
+      '<div class="hd" style="width:100%"><div class="h2 center">登录没成功</div><p class="center small muted" style="margin-top:4px">微信登录接口开小差了</p></div>' +
+      '<div class="stack stack--6" style="width:100%;margin-top:auto;margin-bottom:34px">' +
+        '<button class="btn btn--primary btn--block" data-act="loginRetry">登录失败，点击重试</button>' +
+        '<button class="btn btn--ghost btn--block" data-act="back">先返回</button>' +
+        '<div class="tiny muted center">静默登录，没有注册流程 · 输入内容不会丢</div></div></div>';
+  };
+
+  TPL.generating = function () {
+    return '<div class="body body--center">' + mascot('dan', 'think', 'l', 'margin-top:60px') +
+      '<div class="h1" style="margin-top:6px">翻书出题中<span class="dots"><i></i><i></i><i></i></span></div>' +
+      '<div class="bubble bubble--yellow" id="genmsg" style="margin-top:14px">正在翻书找资料…</div>' +
+      '<div class="small muted" style="margin-top:2px"><span id="gensec">已等待 0 秒</span> · 通常 5–20 秒</div>' +
+      '<div class="stack stack--6" style="width:100%;margin-top:auto;margin-bottom:40px">' +
+        '<button class="btn btn--block" data-act="back">取消并返回</button>' +
+        '<div class="disclaimer">取消后输入内容保留 · 首次使用已静默登录</div></div></div>';
+  };
+
+  TPL.genFail = function () {
+    return '<div class="body body--center">' + mascot('dan', 'panic', 'l', 'margin-top:70px') +
+      '<div class="hd hd--red-l" style="width:100%"><div class="h2 center">哎呀，题目卡住了</div><p class="center small" style="margin-top:4px">生成超时了（等了 45 秒）</p></div>' +
+      '<div class="note note--blue note--flat" style="width:100%">已保留你的输入：<b>' + esc(S.topic) + '</b> · ' + LEVEL[S.level].n + ' · ' + S.count + ' 题</div>' +
+      '<div class="stack stack--6" style="width:100%;margin-top:auto;margin-bottom:34px">' +
+        '<button class="btn btn--primary btn--block" data-act="retryGen">重试</button>' +
+        '<button class="btn btn--ghost btn--block" data-act="back">返回修改</button>' +
+        '<div class="tiny muted center">错误码 LLM_TIMEOUT · requestId #7f3a…（INTERNAL 时展示）</div></div></div>';
+  };
+
+  TPL.quiz = function () {
+    var z = S.quiz, i = z.idx, q = z.qs[i], n = z.qs.length, locked = z.done[i], sel = z.sel[i];
+    var panels = z.qs.map(function (_, k) { return '<i class="' + (k === i && !locked ? 'cur' : z.done[k] ? (z.ok[k] ? 'ok' : 'no') : '') + '"></i>'; }).join('');
+    var banners = '';
+    if (i === 0 && z.short) banners += '<div class="banner">' + bIc('info') + '<span>本次生成 <b>' + n + ' / ' + z.count + '</b> 题，按 ' + n + ' 题继续闯关（不虚构补齐）</span></div>';
+    if (i === 0 && z.fb) banners += '<div class="banner banner--info">' + bIc('info') + '<span>演示题库里没有这个主题，先用「TCP 三次握手」的题代替</span></div>';
+    if (z.restored) banners += '<div class="banner banner--info">' + bIc('refresh') + '<span>上次答到第 ' + (i + 1) + ' 题，进度已恢复</span></div>';
+    var ok = locked && sel === q.a;
+    var title = locked ? (ok ? (i === n - 1 ? '最后一题，答对！' : (z.streak >= 2 ? '连对 ' + z.streak + ' 题！' : '答对啦！')) : (i === n - 1 ? '最后一题，选错啦' : '哎呀，选错啦')) : '';
+    var res = locked ?
+      '<div class="hd hd--' + (ok ? 'green' : 'red') + '-l result">' + mascot(ok ? 'dan' : 'pi', ok ? 'happy' : 'symp', 's') +
+        '<div class="grow"><div class="rowline"><span class="h3">' + title + '</span>' + (ok ? '<span class="tag">知识点 · ' + esc(q.kp) + '</span>' : '<span class="pen">正确答案：<span class="num" style="font-size:17px">' + q.a + '</span></span>') + '</div>' +
+        '<p>' + esc(q.ex) + '</p>' +
+        (ok ? '' : '<p class="small" style="margin-top:4px"><span class="pen b">错在哪：</span>' + esc(q.why) + '</p>') +
+        '<div class="rowline" style="margin-top:4px">' + (ok ? '<span></span>' : '<span class="tag">知识点 · ' + esc(q.kp) + '</span>') + '<span class="small" style="text-decoration:underline;color:var(--blue-d);font-weight:800" data-act="reportQ">题目有问题？</span></div>' +
+      '</div></div>' : '';
+    var judged = locked ? (ok ? q.a : sel) : null;
+    var burst = locked ? '<div class="burst' + (q.t === 'judge' ? ' burst--sm' : '') + '" data-text="' + (ok ? '叮！' : '哐当！') + '" data-tone="' + (ok ? 'green' : 'red') + '" data-pop data-lines style="right:' + (ok ? -4 : -8) + 'px;top:' + (q.t === 'judge' ? -18 : -22) + 'px"></div>' : '';
+    return '<div class="body">' +
+      '<div class="quiztop"><div class="rowline"><span class="b">第 ' + (i + 1) + ' / ' + n + ' 题</span><span class="timer">' + mmss(Math.floor((Date.now() - z.t0) / 1000)) + '</span></div>' +
+        '<div class="panels">' + panels + '</div>' + (banners ? '' : '<div class="rowline"><span class="small muted">' + esc(z.topic) + '</span><span class="tag tag--' + LEVEL[z.level].c + '">' + LEVEL[z.level].n + '</span></div>') + '</div>' +
+      banners +
+      '<div class="hd hd--paper' + (locked ? ' hd--tight' : '') + '"><p class="qstem"><span class="tag ' + (q.t === 'judge' ? 'tag--judge">判断' : 'tag--type">单选') + '</span>' + esc(q.q) + '</p></div>' +
+      '<div class="stack opts" style="position:relative">' + optHtml(q, sel, locked, judged, burst) + '</div>' + res +
+      '<div class="mt-auto stack stack--6">' +
+        (locked
+          ? '<button class="btn btn--primary btn--block" data-act="' + (i === n - 1 ? 'finish' : 'next') + '">' + (i === n - 1 ? '查看闯关报告' : '下一题') + '</button>' + (i === n - 1 ? '<div class="tiny muted center">报告约 2–3 秒生成，统计由系统计算</div>' : '')
+          : '<button class="btn btn--primary btn--block" data-act="submit"' + (sel ? '' : ' disabled') + '>' + (sel ? '提交答案' : '选一个答案') + '</button><div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>') +
+      '</div></div>';
+  };
+
+  TPL.report = function () {
+    var r = S.report, pct = pctOf(r), pass = pct >= 60;
+    var title = pct === 100 ? '满分，太强了！' : pct >= 80 ? '这一关，漂亮！' : pass ? '过关，有惊无险' : '这关有点难，再来一次';
+    return '<div class="body">' +
+      '<div class="hd hd--tape" style="margin-top:24px"><span class="stamp stamp--worn' + (pass ? ' stamp--green' : '') + '" style="right:8px;top:-28px">' + (pass ? '通关' : '再练') + '</span>' +
+        '<div class="score"><div class="score__num">' + pct + '<span class="score__pct">%</span></div><div class="grow">' +
+          '<div class="h2">' + title + '</div><div class="small muted">' + esc(r.topic) + ' · ' + LEVEL[r.level].n + ' · ' + r.qs.length + ' 题</div>' +
+          '<div class="kpi" style="margin-top:8px"><div><b>' + r.correct + '/' + r.qs.length + '</b><span>答对</span></div><div><b>' + mmss(r.secs) + '</b><span>用时</span></div><div><b>' + r.qs.length + '</b><span>题数</span></div></div></div></div></div>' +
+      '<div class="hd hd--tight"><div class="rowline"><span class="h3">知识总结</span><span class="tag ' + (r.fallback ? 'tag--warn' : 'tag--ai') + '">' + (r.fallback ? '规则生成' : 'AI 总结 · ' + r.summary.length + ' 条') + '</span></div>' +
+        '<ol class="pts" style="font-size:13px;line-height:1.45">' + r.summary.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' +
+      (r.weak.length ? '<div class="hd hd--flat hd--tight"><span class="h3">薄弱知识点</span><div class="flow" style="margin-top:8px">' + r.weak.map(function (w) { return '<span class="tag tag--no">' + esc(w.kp) + ' · 错 ' + w.n + ' 题</span>'; }).join('') + '<span class="small muted">由错题自动聚合，最多 5 个</span></div></div>' : '') +
+      '</div>' +
+      '<div class="foot"><div class="grid2"><button class="btn btn--primary" data-act="again">再练一套</button><button class="btn" data-act="review">逐题回看</button></div>' +
+        '<div class="grid2"><button class="btn btn--sm" style="background:var(--blue-l)" data-act="share">分享报告</button><button class="btn btn--sm" style="background:var(--blue-l)" data-go="analysis">学习分析</button></div>' +
+        '<div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>';
+  };
+
+  TPL.review = function () {
+    var r = S.report;
+    return '<div class="body">' +
+      '<div class="hd hd--flat rowline"><span class="small b">' + esc(r.topic) + ' · ' + LEVEL[r.level].n + ' · ' + r.qs.length + ' 题</span><span><span class="tag tag--ok">' + r.correct + ' 对</span> <span class="tag tag--no">' + (r.qs.length - r.correct) + ' 错</span></span></div>' +
+      '<div class="stack">' + r.qs.map(function (q, i) {
+        return '<details class="hd hd--flat hd--tight acc"' + (q._ok ? '' : ' open') + '><summary><span class="strip__n ' + (q._ok ? 'ok' : 'no') + '">' + ic(q._ok ? 'check' : 'cross') + '</span>' +
+          '<div class="grow"><div class="small b">' + (i + 1) + '. ' + esc(q.q) + '</div><div class="tiny' + (q._ok ? ' class="muted"' : '') + '" style="margin-top:3px">我的答案 ' + (q._sel || '—') + ' · 正确 ' + q.a + ' · ' + mmss(q._secs) + '</div></div>' + ic('chevron', 'row__go') + '</summary>' +
+          '<div class="acc__body"><p>' + esc(q.ex) + '</p>' + (q._ok ? '' : '<p class="small" style="margin-top:4px"><span class="pen b">错在哪：</span>' + esc(q.why) + '</p>') +
+          '<div class="tag tag--no" style="margin-top:6px">知识点 · ' + esc(q.kp) + '</div></div></details>';
+      }).join('') + '</div></div>';
+  };
+
+  TPL.me = function () {
+    var h = hist(), tot = h.reduce(function (s, r) { return s + r.qs.length; }, 0), ok = h.reduce(function (s, r) { return s + r.correct; }, 0), wrong = wrongAll().length;
+    return '<div class="body">' +
+      '<div class="row" style="padding:12px"><div class="avatar">' + mascot('dan', 'idle', 'xs') + '</div><div class="row__main"><div class="row__t" style="font-size:17px">微信用户</div><div class="row__s">静默登录 · 无需注册</div></div></div>' +
+      '<div class="kpi"><div><b>' + h.length + '</b><span>累计闯关</span></div><div><b>' + tot + '</b><span>累计答题</span></div><div><b>' + (tot ? Math.round(ok / tot * 100) : 0) + '%</b><span>总正确率</span></div></div>' +
+      '<div class="stack stack--6">' +
+        '<div class="row" data-go="records"><span class="row__ic">' + ic('record') + '</span><div class="row__main"><div class="row__t">学习记录</div><div class="row__s">历次闯关，按时间倒序</div></div>' + ic('chevron', 'row__go') + '</div>' +
+        '<div class="row" data-go="analysis"><span class="row__ic" style="background:var(--green-l)">' + ic('chart') + '</span><div class="row__main"><div class="row__t">学习分析</div><div class="row__s">正确率趋势 · 薄弱知识点 TOP5</div></div>' + ic('chevron', 'row__go') + '</div>' +
+        '<div class="row" data-go="wrongbook"><span class="row__ic" style="background:var(--red-l)">' + ic('erase') + '</span><div class="row__main"><div class="row__t">错题本</div><div class="row__s">答错自动收录，按主题查看</div></div>' + (wrong ? '<span class="tag tag--no">' + wrong + ' 道</span>' : '') + ic('chevron', 'row__go') + '</div>' +
+      '</div>' +
+      '<div class="hero" style="margin-top:auto">' + mascot('dan', 'cheer', 's') + '<div class="bubble bubble--yellow">' + (h.length ? h.length + ' 次闯关，档案越来越厚啦 · 今日剩余 ' + quota() + ' 组' : '闯第一关，让档案厚起来') + '</div></div>' +
+      '<div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>';
+  };
+
+  TPL.records = function () {
+    var h = hist();
+    if (!h.length) return empty('dan', 'shrug', '还一张卷子都没有', '闯第一关，成绩单就会出现在这里', 'input', '去闯第一关');
+    return '<div class="body"><div class="rowline"><span class="b">' + h.length + ' 次闯关</span><span class="small muted">按时间倒序</span></div>' +
+      '<div class="stack stack--6">' + h.map(function (r, i) {
+        var wrong = r.qs.length - r.correct, pct = pctOf(r);
+        return '<div class="row" data-act="openReport" data-v="' + i + '"><div class="row__main"><div class="row__t">' + esc(r.topic) + '</div><div class="row__s">' + fmtDate(r.at) + ' · ' + LEVEL[r.level].n + ' · ' + r.qs.length + ' 题 · ' + mmss(r.secs) + '</div></div>' +
+          (wrong ? '<span class="tag tag--no">错 ' + wrong + '</span>' : '<span class="tag tag--ok">全对</span>') + '<span class="row__r' + (pct >= 60 ? '' : ' no') + '">' + pct + '%</span></div>';
+      }).join('') + '</div><div class="small muted center" style="margin-top:auto">点任意一条看完整报告</div></div>';
+  };
+
+  TPL.analysis = function () {
+    var h = hist();
+    if (!h.length) return empty('dan', 'shrug', '还没有可以分析的数据', '闯一关之后，这里会有趋势和薄弱点', 'input', '去闯第一关');
+    var tot = h.reduce(function (s, r) { return s + r.qs.length; }, 0), ok = h.reduce(function (s, r) { return s + r.correct; }, 0), weak = weakAll();
+    var last = h.slice(0, 8).reverse();
+    return '<div class="body">' +
+      '<div class="kpi"><div><b>' + h.length + '</b><span>累计闯关</span></div><div><b>' + tot + '</b><span>累计答题</span></div><div><b>' + Math.round(ok / tot * 100) + '%</b><span>总正确率</span></div></div>' +
+      '<div class="hd hd--tight"><div class="rowline"><span class="h3">正确率趋势</span><span class="small muted">最近 ' + last.length + ' 次</span></div>' + chartSvg(last.map(pctOf)) + '</div>' +
+      '<div class="hd hd--tight"><div class="rowline"><span class="h3">薄弱知识点 TOP5</span><span class="small muted">按错题数</span></div>' +
+        (weak.length ? '<div class="stack stack--6" style="margin-top:8px">' + weak.slice(0, 5).map(function (w) { return '<div class="bar"><span class="bar__lbl">' + esc(w.kp) + '</span><span class="bar__tr"><i class="bar__f" style="width:' + Math.round(w.n / weak[0].n * 100) + '%"></i></span><span class="bar__n">' + w.n + '</span></div>'; }).join('') + '</div>'
+          : '<p class="small" style="margin-top:6px">目前没有错题，继续保持！</p>') + '</div>' +
+      '<div class="hd hd--flat hd--dim"><span class="small b">热力图档案</span><p class="tiny muted">掌握度热力图属于 P2（E-09），画板里已画，演示未做</p></div>' +
+      '</div><div class="foot"><button class="btn btn--primary btn--block" data-act="retrain"' + (weak.length ? '' : ' disabled') + '>针对薄弱点再练一套</button><div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>';
+  };
+
+  TPL.wrongbook = function () {
+    var all = wrongAll(), groups = [];
+    all.forEach(function (it) { var g = groups.filter(function (x) { return x.topic === it.topic; })[0]; if (!g) { g = { topic: it.topic, items: [] }; groups.push(g); } g.items.push(it); });
+    if (!all.length) return empty('pi', 'idle', '错题本是空的，太厉害了！', '答错的题会自动收进来，按主题排好', 'input', '去闯一关');
+    return '<div class="body"><div class="rowline"><span class="b">' + all.length + ' 道错题 · ' + groups.length + ' 个主题</span><span class="small muted">按主题分组</span></div>' +
+      groups.map(function (g) {
+        return '<div class="hd hd--flat hd--tight" style="background:var(--yellow-l)"><div class="rowline"><span class="b">' + esc(g.topic) + '</span><span class="tag tag--no">' + g.items.length + ' 道</span></div></div>' +
+          '<div class="stack stack--6">' + g.items.map(function (it) {
+            var ans = it.q.t === 'judge' ? (it.q.a === 'A' ? '正确' : '错误') : it.q.opts['ABCD'.indexOf(it.q.a)];
+            return '<div class="hd hd--tight" data-act="openWrong" data-v="' + all.indexOf(it) + '"><div class="small b">' + esc(it.q.q) + '</div>' +
+              '<div class="tiny" style="margin-top:4px"><span class="pen b">我的答案 ' + it._sel + '</span> · <span style="color:var(--green-d);font-weight:800">正确 ' + it.q.a + ' ' + esc(ans) + '</span></div>' +
+              '<div class="tag tag--no" style="margin-top:5px">' + esc(it.q.kp) + (it.n > 1 ? ' · 错 ' + it.n + ' 次' : '') + '</div></div>';
+          }).join('') + '</div>';
+      }).join('') +
+      '<div class="small muted center" style="margin-top:auto">点卡片看解析</div></div>' +
+      '<div class="foot"><button class="btn btn--primary btn--block" data-act="retrainWrong">再练这些错题的知识点</button></div>';
+  };
+
+  TPL.wrongdetail = function () {
+    var it = wrongAll()[S.wrongIdx];
+    if (!it) return TPL.wrongbook();
+    var q = it.q;
+    return '<div class="body"><div class="rowline"><span><span class="tag tag--no">错题</span> <span class="tag">' + esc(it.topic) + '</span></span><span class="small muted">' + fmtDate(it.at).slice(0, -6) + '</span></div>' +
+      '<div class="hd hd--paper"><p class="qstem"><span class="tag ' + (q.t === 'judge' ? 'tag--judge">判断' : 'tag--type">单选') + '</span>' + esc(q.q) + '</p></div>' +
+      '<div class="stack opts">' + optHtml(q, it._sel, true) + '</div>' +
+      '<div class="hd hd--red-l result">' + mascot('pi', 'symp', 's') + '<div class="grow"><div class="rowline"><span class="h3">错在哪</span><span class="pen">累计错 ' + it.n + ' 次</span></div>' +
+        '<p>' + esc(q.ex) + '</p><p class="small" style="margin-top:4px"><span class="pen b">错因：</span>' + esc(q.why) + '</p>' +
+        '<div class="tag tag--no" style="margin-top:6px">知识点 · ' + esc(q.kp) + '</div></div></div>' +
+      '<div class="hd hd--flat hd--tight rowline"><span class="small b">复习排期</span><span class="flow">' + [1, 3, 7].map(function (d) { return '<span class="chip chip--ghost" style="padding:2px 9px;font-size:12px" data-act="plan" data-v="' + d + '">' + d + ' 天后</span>'; }).join('') + '</span></div>' +
+      '</div><div class="foot"><button class="btn btn--primary btn--block" data-act="retrainKp" data-v="' + esc(q.kp) + '">针对这个知识点再练</button><div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>';
+  };
+
+  /* ---------- 弹层 ---------- */
+  var SHEET = {};
+  SHEET.paywall = function () {
+    return '<div class="mask" data-act="closeSheet"></div><div class="sheet">' + mascot('li', 'press', 's') +
+      '<div class="h2 center">今天的 3 组免费额度用完啦</div>' +
+      '<div class="hd hd--flat hd--tight"><div class="rowline"><span class="small b">今日免费额度</span><span class="small muted">明日 0 点恢复</span></div><div class="panels" style="margin-top:6px"><i class="used"></i><i class="used"></i><i class="used"></i></div><p class="tiny muted" style="margin-top:4px">已完成 3 / 3 组 · 每组最多 10 题</p></div>' +
+      '<button class="btn btn--yellow btn--block" data-act="vip">开通会员，不限次数</button>' +
+      '<div class="grid2"><button class="btn btn--sm" style="background:var(--purple-l)" data-act="invite">邀请好友 +1 组</button><button class="btn btn--sm" style="background:var(--green-l)" data-act="ad">看广告换 1 组</button></div>' +
+      '<button class="btn btn--sm btn--block linkish" data-act="closeSheet">今天先到这儿</button></div>';
+  };
+  SHEET.share = function () {
+    var r = S.report, pct = pctOf(r);
+    return '<div class="mask" data-act="closeSheet"></div><div class="sheet"><div class="sheet__grab"></div>' +
+      '<div class="h2 center">把成绩单甩给好友</div>' +
+      '<div class="card-mini"><div class="small muted">微信聊天里的卡片样式</div><div class="t" style="margin-top:4px">我在「AI 知识闯关」拿下 ' + pct + '%！主题：' + esc(r.topic) + '</div>' +
+        '<div class="cover">' + pct + '% · ' + (pct >= 60 ? '通关' : '再练') + '</div><div class="s">好友点开可看报告摘要，还能直接开一套同主题的题</div></div>' +
+      '<button class="btn btn--primary btn--block" data-act="shareTo" data-v="发给微信好友">发给微信好友</button>' +
+      '<div class="grid2"><button class="btn btn--sm" data-act="shareTo" data-v="保存长图">保存长图</button><button class="btn btn--sm" data-act="closeSheet">取消</button></div></div>';
+  };
+  SHEET.retrain = function () {
+    var weak = weakAll().slice(0, 5), sel = S.sheet.sel;
+    return '<div class="mask" data-act="closeSheet"></div><div class="sheet"><div class="sheet__grab"></div>' +
+      '<div class="hero">' + mascot('li', 'press', 'xs') + '<div class="bubble">这几个点老出错，再练一轮？</div></div>' +
+      '<div class="small muted">选 1–3 个知识点，换个问法重新出题</div>' +
+      '<div class="flow">' + weak.map(function (w) { return '<span class="chip' + (sel.indexOf(w.kp) > -1 ? ' chip--on' : '') + '" data-act="toggleKp" data-v="' + esc(w.kp) + '">' + esc(w.kp) + '</span>'; }).join('') + '</div>' +
+      '<div class="fieldrow"><span class="lbl">难度</span><div class="seg">' + levelChips() + '</div></div>' +
+      '<div class="fieldrow"><span class="lbl">题量</span><div class="seg">' + countChips() + '</div></div>' +
+      '<button class="btn btn--primary btn--block" data-act="retrainGo"' + (sel.length ? '' : ' disabled') + '>生成 ' + S.count + ' 道新题</button></div>';
+  };
+
+  /* ---------- 外壳与渲染 ---------- */
+  var CHROME = {
+    input: { nav: 'home', title: 'AI 知识闯关', tab: 'home' }, me: { nav: 'home', title: '我的', tab: 'me' },
+    loginFail: { nav: 'none', title: '登录' }, generating: { nav: 'none', title: '出题中' }, genFail: { nav: 'none', title: '生成失败' },
+    quiz: { nav: 'sub', title: '闯关答题' }, report: { nav: 'sub', title: '闯关报告' }, review: { nav: 'sub', title: '逐题回看' },
+    records: { nav: 'sub', title: '学习记录' }, analysis: { nav: 'sub', title: '学习分析' }, wrongbook: { nav: 'sub', title: '错题本' }, wrongdetail: { nav: 'sub', title: '错题详情' }
+  };
+  function render() {
+    view.innerHTML = TPL[S.view]();
+    if (S.sheet) view.insertAdjacentHTML('beforeend', SHEET[S.sheet.kind]());
+    var c = CHROME[S.view] || CHROME.input;
+    screen.dataset.nav = c.nav; screen.dataset.title = c.title; screen.dataset.tab = c.tab || 'none';
+    P.mount(screen);
+    P.paint(view);
+    var b = view.querySelector('.body'); if (b) b.scrollTop = 0;
+    readout();
+  }
+  function readout() {
+    var el = document.getElementById('readout'), z = S.quiz, extra = '';
+    if (S.view === 'quiz' && z) extra = ' · 第 <b>' + (z.idx + 1) + '/' + z.qs.length + '</b> 题';
+    el.innerHTML = 'view <b>' + S.view + '</b>' + extra + '<br>额度 <b>' + quota() + '/3</b> · 记录 <b>' + hist().length + '</b> 条 · 未完成会话 <b>' + (load(K.sess, null) ? '有' : '无') + '</b>' +
+      '<br>开关 ' + Object.keys(S.flags).filter(function (k) { return S.flags[k]; }).map(function (k) { return k; }).join(', ');
+  }
+  function toast(msg) {
+    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+    screen.appendChild(t); setTimeout(function () { t.remove(); }, 1800);
+  }
+  function go(v) { cancelGen(); S.sheet = null; S.stack = []; S.view = v; render(); }
+  function nav(v) { S.stack.push(S.view); S.view = v; render(); }
+
+  /* ---------- 生成 ---------- */
+  function cancelGen() { if (S.gen) { clearInterval(S.gen.iv); clearTimeout(S.gen.to); S.gen = null; } }
+  function goGenerating() {
+    S.sheet = null; S.err = null;
+    if (S.view !== 'genFail' && S.view !== 'loginFail') S.stack.push(S.view);   /* 取消 / 失败后回到发起页 */
+    S.view = 'generating'; render();
+    var t0 = Date.now(), msgs = ['正在翻书找资料…', '题目有点难想，再等等…', '马上就好，别走开！'];
+    var iv = setInterval(function () {
+      var s = (Date.now() - t0) / 1000, m = view.querySelector('#genmsg'), e = view.querySelector('#gensec');
+      if (m) m.textContent = msgs[s < 1.2 ? 0 : s < 2.6 ? 1 : 2];
+      if (e) e.textContent = '已等待 ' + Math.floor(s) + ' 秒';
+    }, 200);
+    var to = setTimeout(function () {
+      clearInterval(iv); S.gen = null;
+      if (S.flags.timeout) { S.view = 'genFail'; render(); } else buildQuiz();
+    }, S.flags.timeout ? 4200 : 3000);
+    S.gen = { iv: iv, to: to };
+  }
+  function buildQuiz() {
+    var topic = S.topic, n = S.count, qs, fb = false;
+    if (S.kps) {
+      var pool = [];
+      Object.keys(BANK).forEach(function (k) { BANK[k].qs.forEach(function (q) { if (S.kps.indexOf(q.kp) > -1) pool.push(q); }); });
+      if (pool.length) { qs = pick(pool, S.level, Math.min(n, pool.length)); topic = S.kps.join('、'); } else { qs = []; }
+    } else {
+      topic = topic.length > 16 ? topic.slice(0, 16) + '…' : topic;
+      qs = BANK[S.topic] ? pick(BANK[S.topic].qs, S.level, n) : [];
+    }
+    if (!qs.length) { qs = pick(BANK['TCP 三次握手'].qs, S.level, n); fb = true; }
+    if (S.flags.short && qs.length > 1) qs = qs.slice(0, qs.length - 1);
+    S.quiz = { topic: topic, level: S.level, count: n, qs: qs, idx: 0, sel: qs.map(function () { return null; }), done: qs.map(function () { return false; }),
+      ok: qs.map(function () { return false; }), secs: qs.map(function () { return 0; }), t0: Date.now(), streak: 0, short: qs.length < n, fb: fb, restored: false };
+    persist();
+    S.view = 'quiz'; render();
+  }
+  function persist() { save(K.sess, S.quiz); S.resume = S.quiz; }
+  function submit() {
+    var z = S.quiz, i = z.idx;
+    if (z.done[i] || !z.sel[i]) return;
+    z.done[i] = true; z.ok[i] = z.sel[i] === z.qs[i].a; z.secs[i] = Math.round((Date.now() - z.t0) / 1000);
+    z.streak = z.ok[i] ? z.streak + 1 : 0; z.restored = false;
+    persist(); render();
+    var w = view.querySelector('.opt.is-wrong'); if (w) w.classList.add('anim-shake');
+  }
+  function next() {
+    var z = S.quiz;
+    if (z.idx < z.qs.length - 1) { z.idx++; z.t0 = Date.now(); persist(); S.view = 'quiz'; render(); } else finish();
+  }
+  function finish() {
+    var z = S.quiz; drop(K.sess); S.resume = null;
+    var correct = z.ok.filter(Boolean).length, secs = z.secs.reduce(function (a, b) { return a + b; }, 0);
+    var weak = weakOf(z.qs.map(function (q, i) { return { q: q, ok: z.ok[i] }; })).slice(0, 5);
+    var bank = BANK[S.topic];
+    var summary = S.flags.fallback || !bank ? null : bank.summary;
+    if (!summary) summary = ['本次共 ' + z.qs.length + ' 题，答对 ' + correct + ' 题，正确率 ' + Math.round(correct / z.qs.length * 100) + '%。',
+      weak.length ? '薄弱知识点：' + weak.map(function (w) { return w.kp; }).join('、') + '。' : '本次没有错题，全对！', '下一套建议：换一个主题，或把难度调高一档。'];
+    S.report = { id: 'r' + Date.now(), topic: z.topic, level: z.level, count: z.count, correct: correct, secs: secs, weak: weak, summary: summary, fallback: !bank || S.flags.fallback,
+      qs: z.qs.map(function (q, i) { return Object.assign({}, q, { _sel: z.sel[i], _ok: z.ok[i], _secs: z.secs[i] }); }), at: Date.now() };
+    var h = hist(); h.unshift(S.report); save(K.hist, h.slice(0, 60));
+    S.stack = []; S.view = 'report'; render();
+  }
+
+  /* ---------- 开始闯关 ---------- */
+  function start() {
+    var t = S.topic.trim();
+    if (!t) { S.err = { t: '想学啥，总得说一句', msg: '先写一句想学什么吧' }; render(); return; }
+    if (!/[\u4e00-\u9fa5A-Za-z0-9]/.test(t)) { S.err = { t: '光有符号，我没法出题呀', msg: '别全是符号呀，写两个字呗' }; render(); return; }
+    if (t.length > 500) { S.err = { t: '字太多，我记不住呀', msg: '超过 500 字啦，删掉 ' + (t.length - 500) + ' 字再试' }; render(); return; }
+    S.err = null; S.topic = t; S.kps = null;
+    if (S.flags.login) { S.stack = []; nav('loginFail'); return; }
+    if (quota() <= 0) { S.sheet = { kind: 'paywall' }; render(); return; }
+    consumeAndGo();
+  }
+  function consumeAndGo() { setQuota(Math.max(0, quota() - 1)); S.flags.login = false; goGenerating(); }
+  function resume() {
+    var r = S.resume;
+    if (!r) return;
+    S.quiz = r; S.quiz.restored = true; S.quiz.t0 = Date.now(); S.kps = r.topic.indexOf('、') > -1 && !BANK[r.topic];
+    S.topic = BANK[r.topic] ? r.topic : S.topic; S.level = r.level; S.count = r.count; S.stack = []; S.view = 'quiz'; render();
+    setTimeout(function () { if (S.view === 'quiz') toast('已恢复，继续第 ' + (r.idx + 1) + ' 题'); }, 300);
+  }
+  function back() {
+    cancelGen(); S.sheet = null;
+    if (S.view === 'quiz') { S.stack = []; S.view = 'input'; render(); return; }   /* 会话保留 → 断点恢复 */
+    S.view = S.stack.pop() || 'input'; render();
+  }
+
+  /* ---------- 事件（委托挂在屏幕根节点：外壳里的返回键、Tab 与视图内的按钮统一处理） ---------- */
+  screen.addEventListener('click', function (e) {
+    var tab = e.target.closest('.tabbar a');
+    if (tab) { go(tab === tab.parentNode.children[0] ? 'input' : 'me'); return; }
+    if (e.target.closest('.navbar__back')) { back(); return; }
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.dataset.act, v = el.dataset.v;
+    switch (act) {
+      case 'start': start(); break;
+      case 'try': S.topic = v; S.err = null; render(); break;
+      case 'level': S.level = v; render(); break;
+      case 'count': S.count = +v; render(); break;
+      case 'resume': resume(); break;
+      case 'back': back(); break;
+      case 'loginRetry': consumeAndGo(); break;
+      case 'retryGen': consumeAndGo(); break;
+      case 'pick': if (!S.quiz.done[S.quiz.idx]) { S.quiz.sel[S.quiz.idx] = v; render(); } break;
+      case 'submit': submit(); break;
+      case 'next': next(); break;
+      case 'finish': next(); break;
+      case 'again': S.kps = null; S.stack = []; S.sheet = null; S.view = 'input'; if (quota() <= 0) { S.sheet = { kind: 'paywall' }; render(); } else consumeAndGo(); break;
+      case 'review': nav('review'); break;
+      case 'share': S.sheet = { kind: 'share' }; render(); break;
+      case 'shareTo': S.sheet = null; render(); toast('演示环境：已模拟「' + v + '」'); break;
+      case 'reportQ': toast('已收到反馈，不影响继续答题（演示）'); break;
+      case 'openReport': S.report = hist()[+v]; nav('report'); break;
+      case 'retrain': S.sheet = { kind: 'retrain', sel: [weakAll()[0].kp] }; render(); break;
+      case 'toggleKp': {
+        var sel = S.sheet.sel, at = sel.indexOf(v);
+        if (at > -1) sel.splice(at, 1); else if (sel.length < 3) sel.push(v);
+        render(); break;
+      }
+      case 'retrainGo': S.kps = S.sheet.sel.slice(); S.sheet = null; if (quota() <= 0) { S.sheet = { kind: 'paywall' }; render(); } else consumeAndGo(); break;
+      case 'openWrong': S.wrongIdx = +v; nav('wrongdetail'); break;
+      case 'retrainWrong': S.sheet = { kind: 'retrain', sel: weakAll().length ? [weakAll()[0].kp] : [] }; render(); break;
+      case 'retrainKp': S.kps = [v]; S.sheet = null; if (quota() <= 0) { S.sheet = { kind: 'paywall' }; render(); } else consumeAndGo(); break;
+      case 'plan': toast('已加入 ' + v + ' 天后的复习计划（演示）'); break;
+      case 'vip': S.sheet = null; render(); toast('演示环境：会员支付未接入，见画板 P1-02'); break;
+      case 'invite': setQuota(quota() + 1); S.sheet = null; render(); toast('邀请成功，+1 组已到账'); break;
+      case 'ad': setQuota(quota() + 1); S.sheet = null; render(); toast('看完广告，+1 组已到账'); break;
+      case 'closeSheet': S.sheet = null; render(); break;
+    }
+  });
+  view.addEventListener('input', function (e) {
+    if (e.target.id !== 'topic') return;
+    S.topic = e.target.value;
+    var c = view.querySelector('#cnt'); if (c) c.textContent = S.topic.length + ' / 500';
+    if (S.err) {
+      S.err = null; render();
+      var t = view.querySelector('#topic'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    }
+  });
+  view.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var o = e.target.closest('.opt[role="button"]'); if (!o) return;
+    e.preventDefault(); o.click();
+  });
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]');
+    if (g) {
+      var v = g.dataset.go;
+      if (v === 'paywall') { S.sheet = { kind: 'paywall' }; S.stack = []; S.view = 'input'; render(); return; }
+      if (view.contains(g) && v !== 'input') nav(v); else go(v);
+      return;
+    }
+    var d = e.target.closest('[data-dev]');
+    if (d) {
+      if (d.dataset.dev === 'resetQuota') { setQuota(3); toast('今日额度已重置为 3 组'); }
+      else { [K.hist, K.sess, K.quota].forEach(drop); S.resume = null; S.quiz = null; S.report = null; S.stack = []; S.sheet = null; S.view = 'input'; toast('已清空记录与额度'); }
+      render();
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var f = e.target.closest('[data-flag]');
+    if (f) { S.flags[f.dataset.flag] = f.checked; readout(); }
+  });
+  setInterval(function () {
+    if (S.view !== 'quiz' || !S.quiz) return;
+    var el = view.querySelector('.timer');
+    if (el) el.textContent = mmss(Math.floor((Date.now() - S.quiz.t0) / 1000));
+  }, 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>

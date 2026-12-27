@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M1 学习闭环 · 高保真原型 | AI 知识闯关学习小程序</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+<header class="docbar">
+  <span class="docbar__brand">AI 知识闯关 · 漫画风原型</span>
+  <nav>
+    <a href="00-设计风格.html">设计风格</a>
+    <a href="01-核心流程-M0.html">M0 核心闭环</a>
+    <a class="is-here" href="02-学习闭环-M1.html">M1 学习闭环</a>
+    <a href="03-多源输入-M2.html">M2 多源输入</a>
+    <a href="04-商业化与运营-P1P2.html">P1/P2 商业化与运营</a>
+    <a href="05-可点击演示.html">可点击演示</a>
+  </nav>
+  <span class="docbar__ver">v0.6 高保真 · 风格已确认</span>
+</header>
+
+<section class="dochead">
+  <h1>M1 学习闭环 · 高保真原型</h1>
+  <p>复盘资产化：分享报告、学习记录、个人学习分析、报告导出、错题本、薄弱点再练。对应需求 R-01 ～ R-06。这一批新增底部 Tab「闯关 / 我的」，原始需求 5、6 在这里补齐。</p>
+  <div class="meta"><span class="tag">共 10 屏</span><span class="tag tag--ok">新增：我的 Tab</span><span class="tag tag--ai">示例数据为虚构</span></div>
+</section>
+
+<main class="board">
+
+  <!-- ================= 一、分享 ================= -->
+  <div class="group">
+    <h2 class="group__title">一、分享报告 <small>R-01 · R-04</small></h2>
+    <p class="group__note">分享的是“一套别人能直接用的学习资料”，不是晒成绩：卡片 = 标题 + 得分 + 主题；好友打开看摘要，可一键开同主题新题。分享失败不阻塞学习流程。</p>
+  </div>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="闯关报告">
+      <div class="body">
+        <div class="hd hd--tape" style="margin-top:24px">
+          <span class="stamp stamp--worn" style="right:8px;top:-28px">通关</span>
+          <div class="score">
+            <div class="score__num">80<span class="score__pct">%</span></div>
+            <div class="grow">
+              <div class="h2">这一关，漂亮！</div>
+              <div class="small muted">TCP 三次握手 · 中等 · 5 题</div>
+              <div class="kpi" style="margin-top:8px"><div><b>4/5</b><span>答对</span></div><div><b>01:33</b><span>用时</span></div><div><b>5</b><span>题数</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="hd hd--flat"><span class="h3">知识总结</span><p class="small muted">共 5 条 · 逐题回看 4 对 1 错</p></div>
+      </div>
+      <div class="foot">
+        <div class="grid2"><span class="btn btn--primary">再练一套</span><span class="btn">逐题回看</span></div>
+      </div>
+      <div class="mask"></div>
+      <div class="sheet">
+        <div class="sheet__grab"></div><span class="sheet__x"><i class="ic" data-icon="close"></i></span>
+        <div class="h2 center">把成绩单甩给好友</div>
+        <div class="card-mini">
+          <div class="small muted">微信聊天里的卡片样式</div>
+          <div class="t" style="margin-top:4px">我在「AI 知识闯关」拿下 80%！主题：TCP 三次握手</div>
+          <div class="cover">80% · 通关</div>
+          <div class="s">好友点开可看报告摘要，还能直接开一套同主题的题</div>
+        </div>
+        <span class="btn btn--primary btn--block">发给微信好友</span>
+        <div class="grid2"><span class="btn btn--sm">保存长图</span><span class="btn btn--sm">取消</span></div>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-01</b><span class="id">R-01 R-04</span>报告页 · 分享面板
+      <p>底部弹层预览微信分享卡片；「保存长图」复用 R-04 的导出链路。useShareAppMessage 带 shareId，不暴露 openid。</p></figcaption>
+  </figure>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="好友的成绩单">
+      <div class="body">
+        <div class="hd hd--yellow" style="text-align:center;padding:16px 14px 14px">
+          <div class="small b">好友「小橙」的闯关成绩单</div>
+          <div class="score" style="justify-content:center;margin-top:8px"><div class="score__num">80<span class="score__pct">%</span></div></div>
+          <div class="b">TCP 三次握手 · 中等 · 5 题</div>
+          <div class="small" style="opacity:.8">用时 01:33 · 2026-12-26</div>
+        </div>
+        <div class="hd">
+          <div class="rowline"><span class="h3">报告摘要</span><span class="tag tag--ai">AI 总结</span></div>
+          <ol class="pts">
+            <li>三次握手依次交换 SYN、SYN+ACK、ACK，本质是同步双方初始序号并确认收发能力。</li>
+            <li>第二次握手后服务端处于 SYN-RCVD，收到第三次 ACK 才进入 ESTABLISHED。</li>
+            <li>下次复习重点：各阶段状态迁移（LISTEN → SYN-SENT → SYN-RCVD → ESTABLISHED）。</li>
+          </ol>
+        </div>
+        <div class="note note--flat small muted">免登录可看摘要；完整逐题回看仅本人可见。</div>
+      </div>
+      <div class="foot">
+        <span class="btn btn--primary btn--block">我也要闯这一关</span>
+        <div class="center small muted">同一主题，AI 重新出 5 道新题</div>
+        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-02</b><span class="id">R-01</span>分享落地页（好友打开）
+      <p>公开只读快照（shareId）。「我也要闯这一关」= 一次获客：直接复用出题接口，把原主题当作新输入。</p></figcaption>
+  </figure>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="保存报告">
+      <div class="body">
+        <div class="hd hd--tape" style="padding:0;overflow:hidden;margin-top:14px">
+          <div style="height:104px;display:grid;place-items:center;background:var(--yellow) radial-gradient(rgba(35,33,29,.14) 1px,transparent 1.3px) 0 0/8px 8px;border-bottom:var(--bw) solid var(--ink)">
+            <div class="center"><div class="h1">闯关成绩单</div><div class="small b">TCP 三次握手 · 中等 · 5 题</div></div>
+          </div>
+          <div class="stack stack--6" style="padding:12px 14px">
+            <div class="rowline"><span class="h3">正确率</span><span class="score__num" style="font-size:38px">80%</span></div>
+            <div class="kpi"><div><b>4/5</b><span>答对</span></div><div><b>01:33</b><span>用时</span></div><div><b>1</b><span>薄弱点</span></div></div>
+            <div><div class="b small">知识总结</div>
+              <ol class="pts" style="font-size:13px">
+                <li>三次握手依次交换 SYN、SYN+ACK、ACK，本质是同步双方初始序号并确认收发能力。</li>
+                <li>第二次握手后服务端处于 SYN-RCVD，收到第三次 ACK 才进入 ESTABLISHED。</li>
+                <li>下次复习重点：各阶段状态迁移。</li>
+              </ol></div>
+            <div class="rowline"><span class="mascot mascot--xs" data-mood="cheer"></span><span class="tiny muted">AI 知识闯关 · 扫码一起来闯</span></div>
+          </div>
+        </div>
+        <div class="small muted center">长图 1080 × 1920 · 由 canvas 按报告 JSON 绘制</div>
+      </div>
+      <div class="foot">
+        <span class="btn btn--primary btn--block">保存到相册</span>
+        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-03</b><span class="id">R-04</span>报告导出长图
+      <p>漫画封面式长图：顶部是“连载标题”，内容是成绩 + 总结 + 薄弱点，底部带小程序码。需要字段稳定，所以报告是结构化 JSON。</p></figcaption>
+  </figure>
+
+  <!-- ================= 二、我的 ================= -->
+  <div class="group">
+    <h2 class="group__title">二、「我的」与学习记录 <small>R-02 · R-03</small></h2>
+    <p class="group__note">底部两个 Tab：闯关（输入页）/ 我的。原始需求 6 说的“后台”是用户自己的学习分析页，不是管理员后台。</p>
+  </div>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="home" data-tab="me" data-title="我的">
+      <div class="body">
+        <div class="row" style="padding:12px">
+          <div class="avatar"><div class="mascot mascot--s" data-mood="idle"></div></div>
+          <div class="row__main"><div class="row__t" style="font-size:17px">微信用户</div><div class="row__s">静默登录 · 无需注册</div></div>
+        </div>
+        <div class="kpi"><div><b>12</b><span>累计闯关</span></div><div><b>68</b><span>累计答题</span></div><div><b>72%</b><span>总正确率</span></div></div>
+        <div class="stack stack--6">
+          <div class="row"><span class="row__ic"><i class="ic" data-icon="record"></i></span><div class="row__main"><div class="row__t">学习记录</div><div class="row__s">历次闯关，按时间倒序</div></div><i class="ic row__go" data-icon="chevron"></i></div>
+          <div class="row"><span class="row__ic" style="background:var(--green-l)"><i class="ic" data-icon="chart"></i></span><div class="row__main"><div class="row__t">学习分析</div><div class="row__s">正确率趋势 · 薄弱知识点 TOP5</div></div><i class="ic row__go" data-icon="chevron"></i></div>
+          <div class="row"><span class="row__ic" style="background:var(--red-l)"><i class="ic" data-icon="erase"></i></span><div class="row__main"><div class="row__t">错题本</div><div class="row__s">答错自动收录，按主题查看</div></div><span class="tag tag--no">8 道</span></div>
+        </div>
+        <div class="hero" style="margin-top:auto">
+          <div class="mascot mascot--s" data-mood="cheer"></div>
+          <div class="bubble bubble--yellow">12 次闯关，档案越来越厚啦</div>
+        </div>
+        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-04</b><span class="id">R-02 R-03 R-05</span>「我的」主页
+      <p>三个入口 + 顶部三项累计指标。M0 阶段没有这个 Tab；M1 起出现。换设备 / 清缓存会丢记录（M0 接受，用户体系后置解决）。</p></figcaption>
+  </figure>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="学习记录">
+      <div class="body">
+        <div class="rowline"><span class="b">12 次闯关</span><span class="small muted">按时间倒序</span></div>
+        <div class="stack stack--6">
+          <div class="row"><div class="row__main"><div class="row__t">TCP 三次握手</div><div class="row__s">昨天 20:15 · 中等 · 5 题 · 01:33</div></div><span class="tag tag--no">错 1</span><span class="row__r">80%</span></div>
+          <div class="row"><div class="row__main"><div class="row__t">教资 · 学习动机理论</div><div class="row__s">12-25 21:02 · 中等 · 5 题 · 02:10</div></div><span class="tag tag--no">错 2</span><span class="row__r no">60%</span></div>
+          <div class="row"><div class="row__main"><div class="row__t">公考 · 资料分析速算</div><div class="row__s">12-24 12:40 · 基础 · 10 题 · 04:52</div></div><span class="tag tag--no">错 3</span><span class="row__r">70%</span></div>
+          <div class="row"><div class="row__main"><div class="row__t">CPA · 审计证据</div><div class="row__s">12-23 22:18 · 进阶 · 5 题 · 03:05</div></div><span class="tag tag--no">错 3</span><span class="row__r no">40%</span></div>
+          <div class="row"><div class="row__main"><div class="row__t">光合作用</div><div class="row__s">12-22 08:05 · 基础 · 5 题 · 01:12</div></div><span class="tag tag--ok">全对</span><span class="row__r">100%</span></div>
+          <div class="row"><div class="row__main"><div class="row__t">TCP 三次握手</div><div class="row__s">12-21 19:30 · 基础 · 5 题 · 01:48</div></div><span class="tag tag--no">错 2</span><span class="row__r no">60%</span></div>
+        </div>
+        <div class="small muted center" style="margin-top:auto">上滑加载更早的记录 · 点任意一条看完整报告</div>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-05</b><span class="id">R-02</span>学习记录列表
+      <p>每条 = 主题 / 时间 / 难度 / 题数 / 用时 / 错题数 / 正确率；点开进入完整报告页（同 M0-12）。</p></figcaption>
+  </figure>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="学习记录">
+      <div class="body body--center">
+        <div class="mascot mascot--l" data-mood="shrug" style="margin-top:40px"></div>
+        <div class="h1" style="margin-top:6px">还一张卷子都没有</div>
+        <div class="small muted" style="margin-top:4px">闯第一关，成绩单就会出现在这里</div>
+        <span class="btn btn--primary" style="margin-top:auto;margin-bottom:60px">去闯第一关</span>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-06</b><span class="id">R-02</span>学习记录 · 空态
+      <p>空态由角色出场说明下一步，不让用户停在“空白页”。</p></figcaption>
+  </figure>
+
+  <!-- ================= 三、分析 ================= -->
+  <div class="group">
+    <h2 class="group__title">三、学习分析与薄弱点再练 <small>R-03 · R-06</small></h2>
+    <p class="group__note">累计闯关次数、题数、总正确率、正确率趋势、薄弱知识点 TOP5；从薄弱点一键生成新题，复用 M0 的出题链路。</p>
+  </div>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="学习分析">
+      <div class="body">
+        <div class="kpi"><div><b>12</b><span>累计闯关</span></div><div><b>68</b><span>累计答题</span></div><div><b>72%</b><span>总正确率</span></div></div>
+        <div class="hd hd--tight">
+          <div class="rowline"><span class="h3">正确率趋势</span><span class="small muted">最近 8 次</span></div>
+          <svg class="chart" viewBox="0 0 300 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="最近 8 次正确率折线图">
+            <g stroke="#E2D8C0" stroke-width="1.5"><path d="M30 20H292M30 65H292M30 110H292"/></g>
+            <g font-size="10" fill="#8A8376" text-anchor="end" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif"><text x="26" y="24">100</text><text x="26" y="69">50</text><text x="26" y="114">0</text></g>
+            <path d="M36 65L72 47L109 56L145 20L181 74L218 47L254 56L290 38" fill="none" stroke="#2F6BDE" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <g fill="#fff" stroke="#23211D" stroke-width="2.5"><circle cx="36" cy="65" r="4.5"/><circle cx="72" cy="47" r="4.5"/><circle cx="109" cy="56" r="4.5"/><circle cx="145" cy="20" r="4.5"/><circle cx="181" cy="74" r="4.5"/><circle cx="218" cy="47" r="4.5"/><circle cx="254" cy="56" r="4.5"/></g>
+            <circle cx="290" cy="38" r="7" fill="#FFD43B" stroke="#23211D" stroke-width="3"/>
+            <text x="286" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#B8321F" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif">80%</text>
+          </svg>
+        </div>
+        <div class="hd hd--tight">
+          <div class="rowline"><span class="h3">薄弱知识点 TOP5</span><span class="small muted">按错题数</span></div>
+          <div class="stack stack--6" style="margin-top:8px">
+            <div class="bar"><span class="bar__lbl">学习动机理论</span><span class="bar__tr"><i class="bar__f" style="width:100%"></i></span><span class="bar__n">3</span></div>
+            <div class="bar"><span class="bar__lbl">审计证据</span><span class="bar__tr"><i class="bar__f" style="width:100%"></i></span><span class="bar__n">3</span></div>
+            <div class="bar"><span class="bar__lbl">资料分析速算</span><span class="bar__tr"><i class="bar__f" style="width:100%"></i></span><span class="bar__n">3</span></div>
+            <div class="bar"><span class="bar__lbl">握手状态迁移</span><span class="bar__tr"><i class="bar__f" style="width:33%"></i></span><span class="bar__n">1</span></div>
+            <div class="bar"><span class="bar__lbl">暗反应</span><span class="bar__tr"><i class="bar__f" style="width:33%"></i></span><span class="bar__n">1</span></div>
+          </div>
+        </div>
+        <div class="hero" style="margin-top:auto"><div class="mascot mascot--xs" data-cast="li" data-mood="press"></div><div class="bubble bubble--yellow">前三个点错得最多，要不要现在再练一轮？</div></div>
+      </div>
+      <div class="foot">
+        <span class="btn btn--primary btn--block">针对薄弱点再练一套</span>
+        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-07</b><span class="id">R-03</span>个人学习分析页
+      <p>三项累计指标 + 手绘感折线图 + 红色斜纹条表示薄弱点。数据来自 sessions 的 answers.correct 与 questions.knowledgePoint 聚合，无需新增字段。热力图档案属于 P2（E-09），见画板 04 的 P2-02。</p></figcaption>
+  </figure>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="学习分析">
+      <div class="body">
+        <div class="kpi"><div><b>12</b><span>累计闯关</span></div><div><b>68</b><span>累计答题</span></div><div><b>72%</b><span>总正确率</span></div></div>
+        <div class="hd hd--tight"><div class="rowline"><span class="h3">薄弱知识点 TOP5</span><span class="small muted">按错题数</span></div>
+          <div class="stack stack--6" style="margin-top:8px">
+            <div class="bar"><span class="bar__lbl">学习动机理论</span><span class="bar__tr"><i class="bar__f" style="width:100%"></i></span><span class="bar__n">3</span></div>
+            <div class="bar"><span class="bar__lbl">审计证据</span><span class="bar__tr"><i class="bar__f" style="width:100%"></i></span><span class="bar__n">3</span></div>
+            <div class="bar"><span class="bar__lbl">资料分析速算</span><span class="bar__tr"><i class="bar__f" style="width:100%"></i></span><span class="bar__n">3</span></div>
+          </div></div>
+      </div>
+      <div class="foot"><span class="btn btn--primary btn--block">针对薄弱点再练一套</span></div>
+      <div class="mask"></div>
+      <div class="sheet">
+        <div class="sheet__grab"></div><span class="sheet__x"><i class="ic" data-icon="close"></i></span>
+        <div class="rowline"><span class="mascot mascot--xs" data-cast="li" data-mood="press"></span><div class="grow"><div class="h2">再练一套薄弱点</div><div class="small muted">选 1–3 个知识点，AI 换个问法重新出题</div></div></div>
+        <div class="flow"><span class="chip chip--on">学习动机理论</span><span class="chip chip--on">握手状态迁移</span><span class="chip">审计证据</span><span class="chip">资料分析速算</span><span class="chip">暗反应</span></div>
+        <div class="fieldrow"><span class="lbl">难度</span><div class="seg"><span class="chip chip--easy">基础</span><span class="chip chip--mid chip--on">中等</span><span class="chip chip--hard">进阶</span></div></div>
+        <div class="fieldrow"><span class="lbl">题量</span><div class="seg"><span class="chip chip--on">5 题</span><span class="chip">10 题</span></div></div>
+        <span class="btn btn--primary btn--block">生成 5 道新题</span>
+      </div>
+    </div></div>
+    <figcaption class="cap"><b>M1-08</b><span class="id">R-06</span>薄弱点再练 · 确认弹层
+      <p>把 weakPoints 当作 topic 调 M0 的出题接口，随后进入生成中页。变体题、排期复习属于 P1（E-03 / E-04），这里只是“同知识点再来一套”。</p></figcaption>
+  </figure>
+
+  <!-- ================= 四、错题本 ================= -->
+  <div class="group">
+    <h2 class="group__title">四、错题本 <small>R-05</small></h2>
+    <p class="group__note">答错自动收录，按主题查看；它是分析页的数据源，也是 P1 复习排期的前提。</p>
+  </div>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="错题本">
+      <div class="body">
+        <div class="rowline"><div><div class="b">8 道错题 · 4 个主题</div><div class="small muted">按主题分组</div></div><span class="mascot mascot--xs" data-cast="pi" data-mood="fix"></span></div>
+        <div class="hd hd--flat hd--tight" style="background:var(--yellow-l)"><div class="rowline"><span class="b">教资 · 学习动机理论</span><span class="tag tag--no">3 道</span></div></div>
+        <div class="stack stack--6">
+          <div class="hd hd--tight"><div class="small b">学生为了获得家长奖励而学习，这种动机属于？</div><div class="tiny" style="margin-top:4px"><span class="pen b">我的答案 B</span> · <span style="color:var(--green-d);font-weight:800">正确 C 外部动机</span></div><div class="tag tag--no" style="margin-top:5px">学习动机分类</div></div>
+          <div class="hd hd--tight"><div class="small b">“耶克斯–多德森定律”描述的是动机强度与什么的关系？</div><div class="tiny" style="margin-top:4px"><span class="pen b">我的答案 A</span> · <span style="color:var(--green-d);font-weight:800">正确 B 学习效率</span></div><div class="tag tag--no" style="margin-top:5px">动机与效率</div></div>
+        </div>
+        <div class="hd hd--flat hd--tight" style="background:var(--yellow-l)"><div class="rowline"><span class="b">CPA · 审计证据</span><span class="tag tag--no">3 道</span></div></div>
+        <div class="stack stack--6">
+          <div class="hd hd--tight"><div class="small b">下列审计证据中，证明力最强的是？</div><div class="tiny" style="margin-top:4px"><span class="pen b">我的答案 C</span> · <span style="color:var(--green-d);font-weight:800">正确 A 注册会计师亲自监盘取得的实物证据</span></div><div class="tag tag--no" style="margin-top:5px">审计证据证明力</div></div>
+        </div>
+        <div class="hd hd--flat hd--tight" style="background:var(--yellow-l)"><div class="rowline"><span class="b">公考 · 资料分析速算</span><span class="tag tag--no">3 道</span></div></div>
+        <div class="small muted center" style="margin-top:auto">上滑查看更多</div>
+      </div>
+      <div class="foot"><span class="btn btn--primary btn--block">再练这些错题的知识点</span></div>
+    </div></div>
+    <figcaption class="cap"><b>M1-09</b><span class="id">R-05</span>错题本 · 按主题分组
+      <p>每张错题便签：题干 / 我的答案 / 正确答案 / 知识点。点卡片进入详情；底部一键“再练”走 R-06。</p></figcaption>
+  </figure>
+
+  <figure class="frame">
+    <div class="phone"><div class="screen" data-nav="sub" data-title="错题详情">
+      <div class="body">
+        <div class="rowline"><span><span class="tag tag--no">错题</span> <span class="tag">教资 · 学习动机理论</span></span><span class="small muted">12-25</span></div>
+        <div class="hd hd--paper"><p class="qstem"><span class="tag tag--type">单选</span>学生为了获得家长奖励而学习，这种动机属于？</p></div>
+        <div class="stack opts">
+          <div class="opt is-dim is-locked"><span class="opt__key">A</span><span class="opt__txt">内部动机</span></div>
+          <div class="opt is-wrong is-locked"><span class="opt__key">B</span><span class="opt__txt">直接动机</span><span class="opt__mk"><i class="ic" data-icon="cross"></i></span></div>
+          <div class="opt is-correct is-locked"><span class="opt__key">C</span><span class="opt__txt">外部动机</span><span class="opt__mk"><i class="ic" data-icon="check"></i></span></div>
+          <div class="opt is-dim is-locked"><span class="opt__key">D</span><span class="opt__txt">间接动机</span></div>
+        </div>
+        <div class="hd hd--red-l result"><div class="mascot" data-cast="pi" data-mood="symp"></div><div class="grow">
+          <div class="rowline"><span class="h3">错在哪</span><span class="pen">连续错 2 次</span></div>
+          <p class="small">外部动机由外部诱因引起（奖励、表扬、避免惩罚）；内部动机源于兴趣与求知欲本身。“为了奖励”指向外部诱因，所以是外部动机。容易错在把“直接 / 间接”这组分类套进来。</p>
+          <div class="tag tag--no" style="margin-top:6px">知识点 · 学习动机分类</div></div></div>
+      </div>
+      <div class="foot"><span class="btn btn--primary btn--block">针对这个知识点再练</span><div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>
+    </div></div>
+    <figcaption class="cap"><b>M1-10</b><span class="id">R-05 R-06</span>错题详情
+      <p>沿用答题页的“错题锁定态”视觉，补上当时的选择与解析；答错时间、累计错几次来自作答记录。</p></figcaption>
+  </figure>
+
+</main>
+<script src="proto.js"></script>
+</body>
+</html>
