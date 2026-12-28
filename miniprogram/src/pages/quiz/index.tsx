@@ -30,7 +30,7 @@ export default function Quiz() {
   useLoad(() => {
     const sid = getSessionId()
     if (!sid) {
-      Taro.redirectTo({ url: '/pages/index/index' })
+      Taro.switchTab({ url: '/pages/index/index' })
       return
     }
     init(sid)
@@ -69,7 +69,7 @@ export default function Quiz() {
       }
     } catch (e) {
       if (e instanceof ApiError && (e.code === 'NOT_FOUND' || e.code === 'FORBIDDEN')) {
-        Taro.redirectTo({ url: '/pages/index/index' })
+        Taro.switchTab({ url: '/pages/index/index' })
       } else {
         Taro.showToast({ title: (e as Error).message || '加载失败，请重试', icon: 'none' })
       }

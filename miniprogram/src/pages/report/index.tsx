@@ -32,7 +32,7 @@ export default function Report() {
   useLoad(() => {
     const sid = getSessionId()
     if (!sid) {
-      Taro.redirectTo({ url: '/pages/index/index' })
+      Taro.switchTab({ url: '/pages/index/index' })
       return
     }
     load(sid)
@@ -50,7 +50,7 @@ export default function Report() {
         return
       }
       if (e instanceof ApiError && (e.code === 'NOT_FOUND' || e.code === 'FORBIDDEN')) {
-        Taro.redirectTo({ url: '/pages/index/index' })
+        Taro.switchTab({ url: '/pages/index/index' })
         return
       }
       setError((e as Error).message || '报告生成失败，请重试')
@@ -60,7 +60,7 @@ export default function Report() {
   }
 
   const again = () => {
-    Taro.redirectTo({ url: '/pages/index/index' })
+    Taro.switchTab({ url: '/pages/index/index' })
   }
 
   const m1Toast = () => {
