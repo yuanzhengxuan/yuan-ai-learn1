@@ -63,7 +63,12 @@ export interface WeakPoint {
   wrongCount: number
 }
 
-export interface ReportDetail extends QuestionItem {
+export interface ReportDetail {
+  questionId: string
+  index: number
+  type: QuestionType
+  stem: string
+  options: OptionItem[]
   selectedKey: string
   correctKey: string
   correct: boolean

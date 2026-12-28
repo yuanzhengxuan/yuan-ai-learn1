@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from app.api.routes import auth, quiz, session
 from app.config import get_settings
 from app.domain.errors import INTERNAL, INVALID_INPUT, AppError
-from app.llm.chains import run_quiz_chain
+from app.llm.chains import run_quiz_chain, run_report_chain
 from app.storage.json_file import JsonFileSessionStore
 
 API_PREFIX = "/api/v1"
@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     app.state.store = JsonFileSessionStore(settings.DATA_DIR)
     app.state.quiz_runner = run_quiz_chain
+    app.state.report_runner = run_report_chain
     yield
 
 

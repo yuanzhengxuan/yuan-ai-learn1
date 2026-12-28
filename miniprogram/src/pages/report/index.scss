@@ -6,7 +6,17 @@
 .report-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-height: 100vh;
-  padding: 24px 16px 12px;
+  padding: 10px 16px 12px;
+}
+
+.report-center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.weak-flow {
+  margin-top: 8px;
 }
