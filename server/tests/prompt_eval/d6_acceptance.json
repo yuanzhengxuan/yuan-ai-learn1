@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-28T10:07:03Z",
+  "success": 3,
+  "total": 3,
+  "flows": [
+    {
+      "flow": 1,
+      "ok": true,
+      "latencyMs": 5513,
+      "total": 5,
+      "correctCount": 1,
+      "scorePct": 20,
+      "summarySource": "ai",
+      "summaryCount": 5,
+      "weakPoints": 4
+    },
+    {
+      "flow": 2,
+      "ok": true,
+      "latencyMs": 6499,
+      "total": 5,
+      "correctCount": 0,
+      "scorePct": 0,
+      "summarySource": "ai",
+      "summaryCount": 5,
+      "weakPoints": 5
+    },
+    {
+      "flow": 3,
+      "ok": true,
+      "latencyMs": 8708,
+      "total": 4,
+      "correctCount": 2,
+      "scorePct": 50,
+      "summarySource": "ai",
+      "summaryCount": 5,
+      "weakPoints": 2
+    }
+  ]
+}
