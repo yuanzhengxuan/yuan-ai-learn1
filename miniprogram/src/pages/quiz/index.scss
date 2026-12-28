@@ -1,0 +1,12 @@
+.quiz-page {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.quiz-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  gap: 12px;
+  padding: 10px 16px 12px;
+}

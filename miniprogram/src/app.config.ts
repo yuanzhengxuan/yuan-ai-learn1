@@ -1,7 +1,9 @@
 export default defineAppConfig({
   pages: [
     'pages/index/index',
-    'pages/generating/index'
+    'pages/generating/index',
+    'pages/quiz/index',
+    'pages/report/index'
   ],
   window: {
     backgroundTextStyle: 'dark',

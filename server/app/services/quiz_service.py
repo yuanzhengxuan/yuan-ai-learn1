@@ -7,11 +7,20 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from app.config import get_settings
-from app.domain.errors import GENERATION_EMPTY, LLM_BAD_OUTPUT, LLM_TIMEOUT, AppError
+from app.domain.errors import (
+    FORBIDDEN,
+    GENERATION_EMPTY,
+    INVALID_INPUT,
+    LLM_BAD_OUTPUT,
+    LLM_TIMEOUT,
+    NOT_FOUND,
+    AppError,
+)
+from app.domain.scoring import clamp_elapsed, duration_ms, is_correct
 from app.domain.validate import validate_question_set, validate_topic
 from app.llm.prompts import QUIZ_PROMPT_VERSION
-from app.schemas.api import StartQuizRequest
-from app.schemas.session import AiCallLog, Failure, Session, Usage
+from app.schemas.api import StartQuizRequest, SubmitAnswerRequest
+from app.schemas.session import AiCallLog, Answer, Failure, Session, Usage
 from app.storage.base import SessionStore
 
 TOTAL_BUDGET_S = 42.0
@@ -164,6 +173,58 @@ def _add_usage(a: Usage, b: Usage) -> Usage:
         completionTokens=a.completionTokens + b.completionTokens,
         totalTokens=a.totalTokens + b.totalTokens,
     )
+
+
+async def submit_answer(
+    store: SessionStore,
+    openid: str,
+    session_id: str,
+    req: SubmitAnswerRequest,
+) -> dict:
+    """提交一题：归属/题目/选项校验 → 服务端判定 → 幂等写入 → 返回判定与解析。"""
+    session = await store.get(session_id)
+    if session is None:
+        raise AppError(NOT_FOUND, "会话不存在", http_status=404)
+    if session.ownerOpenid != openid:
+        raise AppError(FORBIDDEN, "无权访问该会话", http_status=403)
+
+    question = next((q for q in session.questions if q.id == req.questionId), None)
+    if question is None:
+        raise AppError(INVALID_INPUT, "题目不存在", http_status=400)
+    selected = (req.selectedKey or "").strip().upper()
+    if selected not in {o.key for o in question.options}:
+        raise AppError(INVALID_INPUT, "选项不合法", http_status=400)
+
+    existing = next((a for a in session.answers if a.questionId == req.questionId), None)
+    if existing is not None:
+        answer = existing
+    else:
+        now = datetime.now(UTC)
+        answer = Answer(
+            questionId=question.id,
+            selectedKey=selected,
+            elapsedMs=clamp_elapsed(req.elapsedMs),
+            correct=is_correct(selected, question.answerKey),
+            answeredAt=now,
+        )
+        session.answers.append(answer)
+        session.updatedAt = now
+        if len(session.answers) >= session.actualCount:
+            session.status = "completed"
+            session.durationMs = duration_ms(session.answers)
+        await store.save(session)
+
+    answered_count = len(session.answers)
+    return {
+        "questionId": question.id,
+        "correct": answer.correct,
+        "correctKey": question.answerKey,
+        "explanation": question.explanation,
+        "knowledgePoint": question.knowledgePoint,
+        "answeredCount": answered_count,
+        "total": session.actualCount,
+        "isLast": answered_count >= session.actualCount,
+    }
 
 
 async def _log_attempt(

@@ -6,7 +6,7 @@ import ComicSteps from '../../components/ComicSteps'
 import Mascot from '../../components/Mascot'
 import { login } from '../../services/api'
 import type { Difficulty } from '../../types/api'
-import { getDraft, setDraft } from '../../utils/storage'
+import { getDraft, getDraftConfig, getToken, setDraft, setDraftConfig } from '../../utils/storage'
 import './index.scss'
 
 const SUGGESTIONS = ['TCP 三次握手', '教资·皮亚杰认知发展', '光合作用的暗反应']
@@ -35,7 +35,7 @@ export default function Index() {
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    const draft = getDraft()
+    const draft = getDraft() || getDraftConfig()?.topic || ''
     if (draft) {
       setTopic(draft)
       setError(validate(draft))
@@ -62,8 +62,11 @@ export default function Index() {
     }
     setLoading(true)
     try {
-      await login()
+      if (!getToken()) {
+        await login()
+      }
       setDraft(trimmed)
+      setDraftConfig({ topic: trimmed, difficulty, count })
       Taro.navigateTo({ url: '/pages/generating/index' })
     } catch (e) {
       Taro.showToast({ title: (e as Error).message || '登录开小差了，请重试', icon: 'none' })

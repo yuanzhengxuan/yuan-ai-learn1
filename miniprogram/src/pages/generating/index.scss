@@ -7,18 +7,52 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
   min-height: 100vh;
   padding: 10px 16px 12px;
+}
+
+.gen-body--center {
   text-align: center;
+}
+
+.gen-sfx {
+  margin-top: 24px;
 }
 
 .gen-title {
   margin-top: 8px;
 }
 
+.gen-bubble {
+  margin-top: 14px;
+}
+
+.gen-wait {
+  margin-top: 4px;
+}
+
+.gen-tags {
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.gen-card {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.gen-sub {
+  margin-top: 4px;
+}
+
+.gen-note {
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+}
+
 .gen-foot {
   width: 100%;
-  margin-top: 60px;
+  margin-top: auto;
+  margin-bottom: 34px;
 }
