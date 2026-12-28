@@ -1,11 +1,13 @@
 export default defineAppConfig({
   pages: [
-    'pages/index/index'
+    'pages/index/index',
+    'pages/generating/index'
   ],
   window: {
-    backgroundTextStyle: 'light',
-    navigationBarBackgroundColor: '#fff',
-    navigationBarTitleText: 'WeChat',
+    backgroundTextStyle: 'dark',
+    backgroundColor: '#FFF8E7',
+    navigationBarBackgroundColor: '#FFF8E7',
+    navigationBarTitleText: 'AI 知识闯关',
     navigationBarTextStyle: 'black'
   }
 })

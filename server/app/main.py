@@ -1,13 +1,27 @@
 """FastAPI 入口：注册路由 / 全局异常处理（统一响应信封）。"""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.domain.errors import INTERNAL, AppError
-
-app = FastAPI(title="AI 知识闯关学习小程序 API", version="0.1.0")
+from app.api.routes import auth, session
+from app.config import get_settings
+from app.domain.errors import INTERNAL, INVALID_INPUT, AppError
+from app.storage.json_file import JsonFileSessionStore
 
 API_PREFIX = "/api/v1"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    app.state.store = JsonFileSessionStore(settings.DATA_DIR)
+    yield
+
+
+app = FastAPI(title="AI 知识闯关学习小程序 API", version="0.1.0", lifespan=lifespan)
 
 
 @app.exception_handler(AppError)
@@ -15,6 +29,14 @@ async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.http_status,
         content={"ok": False, "error": {"code": exc.code, "message": exc.message, "retryable": exc.retryable}},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=400,
+        content={"ok": False, "error": {"code": INVALID_INPUT, "message": "请求参数不合法", "retryable": False}},
     )
 
 
@@ -30,3 +52,7 @@ async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
 @app.get(f"{API_PREFIX}/health")
 async def health() -> dict:
     return {"ok": True, "data": {"status": "ok", "version": app.version}}
+
+
+app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(session.router, prefix=API_PREFIX)

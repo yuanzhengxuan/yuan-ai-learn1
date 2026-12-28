@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     WX_APPSECRET: str = ""
 
     # JWT
-    JWT_SECRET: str = "dev-only-secret"
+    JWT_SECRET: str = "dev-only-secret-change-me-32chars-min"
     JWT_EXPIRES_HOURS: int = 72
 
     # 兜底登录（仅 dev）：AppID 未就绪时跑通业务

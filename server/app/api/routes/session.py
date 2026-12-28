@@ -1,0 +1,66 @@
+"""GET /sessions/{sessionId} · 断点恢复（脱敏）。"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from app.api.deps import get_current_openid, get_store
+from app.domain.errors import FORBIDDEN, NOT_FOUND, AppError
+from app.schemas.session import Session
+from app.storage.base import SessionStore
+
+router = APIRouter(prefix="/sessions", tags=["session"])
+
+
+def public_question(q, answer=None) -> dict:
+    """未作答不下发 answerKey / explanation / knowledgePoint；已作答附判定与解析。"""
+    d = {
+        "id": q.id,
+        "index": q.index,
+        "type": q.type,
+        "stem": q.stem,
+        "options": [o.model_dump() for o in q.options],
+    }
+    if answer is not None:
+        d.update(
+            {
+                "selectedKey": answer.selectedKey,
+                "correctKey": q.answerKey,
+                "correct": answer.correct,
+                "explanation": q.explanation,
+                "knowledgePoint": q.knowledgePoint,
+                "elapsedMs": answer.elapsedMs,
+            }
+        )
+    return d
+
+
+def serialize_session(session: Session) -> dict:
+    answers_by_q = {a.questionId: a for a in session.answers}
+    data = {
+        "sessionId": session.sessionId,
+        "status": session.status,
+        "topic": session.topic,
+        "difficulty": session.difficulty,
+        "requestedCount": session.requestedCount,
+        "actualCount": session.actualCount,
+        "questions": [public_question(q, answers_by_q.get(q.id)) for q in session.questions],
+        "answers": [a.model_dump(mode="json") for a in session.answers],
+    }
+    if session.report is not None:
+        data["report"] = session.report.model_dump(mode="json")
+    return data
+
+
+@router.get("/{session_id}")
+async def get_session(
+    session_id: str,
+    openid: Annotated[str, Depends(get_current_openid)],
+    store: Annotated[SessionStore, Depends(get_store)],
+) -> dict:
+    session = await store.get(session_id)
+    if session is None:
+        raise AppError(NOT_FOUND, "会话不存在", http_status=404)
+    if session.ownerOpenid != openid:
+        raise AppError(FORBIDDEN, "无权访问该会话", http_status=403)
+    return {"ok": True, "data": serialize_session(session)}

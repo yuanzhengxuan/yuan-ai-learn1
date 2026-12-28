@@ -1,0 +1,110 @@
+import Taro from '@tarojs/taro'
+
+import type {
+  AnswerData,
+  ApiEnvelope,
+  LoginData,
+  ReportData,
+  SessionData,
+  StartQuizData,
+  StartQuizRequest
+} from '../types/api'
+import { getToken, setToken } from '../utils/storage'
+
+export const API_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+const WATCHDOG_MS = 45000
+
+export class ApiError extends Error {
+  code: string
+  retryable: boolean
+  statusCode: number
+
+  constructor(code: string, message: string, retryable = false, statusCode = 0) {
+    super(message)
+    this.code = code
+    this.retryable = retryable
+    this.statusCode = statusCode
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST'
+  data?: unknown
+  auth?: boolean
+  timeoutMs?: number
+}
+
+async function rawRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', data, auth = true, timeoutMs = WATCHDOG_MS } = options
+  const header: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (auth) {
+    const token = getToken()
+    if (token) header.Authorization = `Bearer ${token}`
+  }
+  let resp: Taro.request.SuccessCallbackResult<ApiEnvelope<T>>
+  try {
+    resp = await Taro.request<ApiEnvelope<T>>({
+      url: `${API_BASE_URL}${path}`,
+      method,
+      data: data as Taro.request.Option['data'],
+      header,
+      timeout: timeoutMs
+    })
+  } catch (err) {
+    const msg = String((err as { errMsg?: string })?.errMsg || '')
+    if (/timeout/i.test(msg)) {
+      throw new ApiError('NETWORK_TIMEOUT', '网络开小差了，请稍后再试', true)
+    }
+    throw new ApiError('NETWORK_ERROR', '网络开小差了，请检查网络后重试', true)
+  }
+  const body = resp.data
+  if (body && body.ok) {
+    return body.data as T
+  }
+  const err = body?.error
+  throw new ApiError(err?.code || 'INTERNAL', err?.message || '服务开小差了，请稍后再试', !!err?.retryable, resp.statusCode)
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { auth = true } = options
+  try {
+    return await rawRequest<T>(path, options)
+  } catch (err) {
+    // 401 静默重新登录并重试 1 次
+    if (auth && err instanceof ApiError && err.code === 'UNAUTHORIZED') {
+      await login()
+      return await rawRequest<T>(path, options)
+    }
+    throw err
+  }
+}
+
+export async function login(): Promise<LoginData> {
+  const { code } = await Taro.login()
+  const data = await rawRequest<LoginData>('/auth/wx-login', {
+    method: 'POST',
+    data: { code: code || 'dev-code' },
+    auth: false
+  })
+  setToken(data.token)
+  return data
+}
+
+export function startQuiz(payload: StartQuizRequest): Promise<StartQuizData> {
+  return request<StartQuizData>('/quiz/start', { method: 'POST', data: payload })
+}
+
+export function submitAnswer(
+  sessionId: string,
+  payload: { questionId: string; selectedKey: string; elapsedMs: number }
+): Promise<AnswerData> {
+  return request<AnswerData>(`/quiz/${sessionId}/answer`, { method: 'POST', data: payload })
+}
+
+export function getReport(sessionId: string): Promise<ReportData> {
+  return request<ReportData>(`/quiz/${sessionId}/report`, { method: 'POST', data: {} })
+}
+
+export function getSession(sessionId: string): Promise<SessionData> {
+  return request<SessionData>(`/sessions/${sessionId}`)
+}
