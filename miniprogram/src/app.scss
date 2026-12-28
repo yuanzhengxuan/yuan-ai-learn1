@@ -608,4 +608,34 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
 .report-fallback {
   margin-top: 8px;
 }
+
+/* ---------- 横幅提示 ---------- */
+.banner {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  background: var(--yellow-l);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xs);
+}
+.banner--info { background: var(--blue-l); }
+.banner__ic {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.banner__txt { flex: 1; }
 .report-body { display: flex; flex-direction: column; gap: 12px; }

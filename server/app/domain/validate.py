@@ -60,6 +60,9 @@ def _clean_question(q: LLMQuestion) -> Question | None:
         return None
     if tuple(o.key for o in options) != expected:
         return None
+    if q.type == "judge":
+        # 判断题固定 A 正确 / B 错误（规范化文本，保证客户端展示一致）
+        options = [Option(key="A", text="正确"), Option(key="B", text="错误")]
     texts = [o.text for o in options]
     if any(not t for t in texts):
         return None

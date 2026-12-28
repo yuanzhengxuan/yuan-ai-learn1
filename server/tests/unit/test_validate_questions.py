@@ -119,3 +119,15 @@ def test_judge_not_shuffled():
     assert [o.key for o in out[0].options] == ["A", "B"]
     assert out[0].options[0].text == "正确"
     assert out[0].options[1].text == "错误"
+
+
+def test_judge_options_normalized_to_correct_wrong():
+    q = _q(
+        qtype="judge",
+        options=[LLMOption(key="A", text="对"), LLMOption(key="B", text="错")],
+        answerKey="B",
+    )
+    out = validate_question_set([q], 5)
+    assert len(out) == 1
+    assert [o.text for o in out[0].options] == ["正确", "错误"]
+    assert out[0].answerKey == "B"

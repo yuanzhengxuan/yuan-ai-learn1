@@ -23,6 +23,7 @@ export default function Quiz() {
   const [selected, setSelected] = useState<string | null>(null)
   const [result, setResult] = useState<AnswerData | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [resumed, setResumed] = useState(false)
   const [tick, setTick] = useState(0)
   const qStartAt = useRef(Date.now())
 
@@ -50,6 +51,10 @@ export default function Quiz() {
       setIndex(idx)
       qStartAt.current = Date.now()
       const q = s.questions[idx]
+      if (s.answers.length > 0 && q && q.correct === undefined) {
+        setResumed(true)
+        Taro.showToast({ title: `已恢复，继续第 ${idx + 1} 题`, icon: 'none' })
+      }
       if (q && q.correct !== undefined) {
         setResult({
           questionId: q.id,
@@ -210,6 +215,21 @@ export default function Quiz() {
             </View>
           )}
         </View>
+
+        {resumed && (
+          <View className="banner banner--info">
+            <Text className="banner__ic">↻</Text>
+            <Text className="banner__txt">上次答到第 {index + 1} 题，进度已恢复</Text>
+          </View>
+        )}
+        {session.actualCount < session.requestedCount && (
+          <View className="banner">
+            <Text className="banner__ic">i</Text>
+            <Text className="banner__txt">
+              本次生成 <Text className="b">{session.actualCount} / {session.requestedCount}</Text> 题，按 {session.actualCount} 题继续闯关（不虚构补齐）
+            </Text>
+          </View>
+        )}
 
         <View className={`hd hd--paper${result ? ' hd--tight' : ''}`}>
           <View className="qstem">
