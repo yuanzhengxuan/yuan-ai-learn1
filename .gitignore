@@ -15,6 +15,7 @@ desktop.ini
 # Node / Taro
 node_modules/
 dist/
+dist-h5/
 .temp/
 .cache/
 coverage/
