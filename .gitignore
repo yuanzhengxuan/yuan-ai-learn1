@@ -36,3 +36,6 @@ server/data/
 
 # Taro env files（TARO_APP_ 非密钥配置，允许入库）
 !miniprogram/.env.*
+
+# Published artifact mirror (not tracked)
+/ui-prototype/

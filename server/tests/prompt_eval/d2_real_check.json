@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-12-28T09:46:16Z",
+  "success": 10,
+  "total": 10,
+  "p90LatencyMs": 8216,
+  "maxLatencyMs": 8274,
+  "anyLeak": false,
+  "runs": [
+    {
+      "run": 1,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7848,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 2,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7061,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 3,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7125,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 4,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7286,
+      "actualCount": 4,
+      "leaked": false
+    },
+    {
+      "run": 5,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 8274,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 6,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7607,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 7,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7336,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 8,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 7966,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 9,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 4144,
+      "actualCount": 5,
+      "leaked": false
+    },
+    {
+      "run": 10,
+      "status": 200,
+      "ok": true,
+      "latencyMs": 8216,
+      "actualCount": 4,
+      "leaked": false
+    }
+  ]
+}
