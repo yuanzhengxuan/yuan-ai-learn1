@@ -3,45 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>M2 多源输入与检索 · 高保真原型 | AI 知识闯关学习小程序</title>
+<title>M2 多源输入与检索 · 原型 | AI 知识闯关学习小程序</title>
 <link rel="stylesheet" href="proto.css">
 </head>
 <body>
 <header class="docbar">
-  <span class="docbar__brand">AI 知识闯关 · 漫画风原型</span>
+  <span class="docbar__brand">AI 知识闯关 · 原型</span>
   <nav>
-    <a href="00-设计风格.html">设计风格</a>
     <a href="01-核心流程-M0.html">M0 核心闭环</a>
     <a href="02-学习闭环-M1.html">M1 学习闭环</a>
     <a class="is-here" href="03-多源输入-M2.html">M2 多源输入</a>
     <a href="04-商业化与运营-P1P2.html">P1/P2 商业化与运营</a>
     <a href="05-可点击演示.html">可点击演示</a>
   </nav>
-  <span class="docbar__ver">v0.6 高保真 · 风格已确认</span>
+  <span class="docbar__ver">v0.7</span>
 </header>
 
-<section class="dochead">
-  <h1>M2 多源输入与检索 · 高保真原型</h1>
-  <p>网页 / 文档 / 视频三种输入 + RAG 检索 + 来源标注与降级提示。对应需求 S-01 ～ S-05，补齐原始需求 1、2。解析优先级：网页 → 文档 → 视频。</p>
-  <div class="meta"><span class="tag">共 10 屏</span><span class="tag tag--src">新增：输入类型切换</span><span class="tag tag--warn">红线：不静默降质</span></div>
-</section>
 
 <main class="board">
 
   <!-- ================= 一、多源输入 ================= -->
   <div class="group">
     <h2 class="group__title">一、输入类型切换 <small>S-01 S-02 S-03</small></h2>
-    <p class="group__note">输入页顶部新增四格“漫画分镜”切换：一句话 / 网页 / 文档 / 视频。解析成功后先展示“资料要点”再出题；解析失败给出可走的下一步，绝不卡死。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip chip--on"><b>一句话</b><small>打字</small></span>
-          <span class="chip"><b>网页</b><small>贴链接</small></span>
-          <span class="chip"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip"><b>视频</b><small>取字幕</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="hero">
           <div class="mascot mascot--s anim-bob" data-mood="idle"></div>
@@ -53,22 +46,20 @@
         <div class="fieldrow"><span class="lbl">题量</span><div class="seg"><span class="chip chip--on">5 题</span><span class="chip">10 题</span></div></div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-01</b><span class="id">S-01 S-02 S-03 S-04</span>输入页 · 多源切换
-      <p>M0 的输入页加一排类型切换，其余不变。“联网检索补充”是可选项，默认开启，失败即跳过。</p></figcaption>
+    <figcaption class="cap"><b>M2-01</b><span class="id">S-01 S-02 S-03 S-04</span>输入页 · 多源切换</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip"><b>一句话</b><small>打字</small></span>
-          <span class="chip chip--on"><b>网页</b><small>贴链接</small></span>
-          <span class="chip"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip"><b>视频</b><small>取字幕</small></span>
+          <span class="chip"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="field"><span class="field__ic"><i class="ic" data-icon="link"></i></span><span class="grow" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">https://blog.example.com/tcp-handshake</span><span class="small b" style="color:var(--blue-d)">解析</span></div>
         <div class="hd">
@@ -83,22 +74,20 @@
         <div class="banner banner--info"><span class="banner__ic"><i class="ic" data-icon="info"></i></span><span>先支持静态文章页；动态渲染或限制访问的页面会失败</span></div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-02</b><span class="id">S-01</span>网页链接 · 解析成功
-      <p>输入 URL → 抓正文、去导航与广告 → 展示标题 / 域名 / 字数与要点预览，再出题。</p></figcaption>
+    <figcaption class="cap"><b>M2-02</b><span class="id">S-01</span>网页链接 · 解析成功</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip"><b>一句话</b><small>打字</small></span>
-          <span class="chip"><b>网页</b><small>贴链接</small></span>
-          <span class="chip chip--on"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip"><b>视频</b><small>取字幕</small></span>
+          <span class="chip"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="hd hd--dash center" style="padding:18px 14px">
           <div class="b">点这里选文件，或从聊天记录里选</div>
@@ -110,22 +99,20 @@
           <ol class="pts" style="font-size:13px"><li>三次握手建立连接并同步初始序号。</li><li>四次挥手释放连接，需要等对端确认。</li><li>滑动窗口负责流量控制，拥塞控制另算。</li><li>…</li></ol></div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-03</b><span class="id">S-02</span>文档上传 · 解析成功
-      <p>选文件 → 抽取文本 → 回显文件名 / 页数 / 字数与要点。文件大小上限文档里没定，画板暂不写死数值。</p></figcaption>
+    <figcaption class="cap"><b>M2-03</b><span class="id">S-02</span>文档上传 · 解析成功</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip"><b>一句话</b><small>打字</small></span>
-          <span class="chip"><b>网页</b><small>贴链接</small></span>
-          <span class="chip chip--on"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip"><b>视频</b><small>取字幕</small></span>
+          <span class="chip"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="hd hd--tight rowline" style="border-color:var(--red-d)"><span class="row__ic" style="background:var(--red-l);font:900 12px var(--font-sys)">PDF</span>
           <div class="row__main"><div class="row__t small">扫描版_教材.pdf</div><div class="row__s">12.6 MB · 120 页 · 每页都是图片</div></div><span class="tag tag--no">无法解析</span></div>
@@ -140,24 +127,22 @@
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-04</b><span class="id">S-02</span>文档上传 · 扫描件不支持
-      <p>需求明确：扫描件 OCR 不做，但要明确提示“请上传文字版”，并给出两条退路。读不出文字是纠错角色「橡皮」的活，由它出场说明。</p></figcaption>
+    <figcaption class="cap"><b>M2-04</b><span class="id">S-02</span>文档上传 · 扫描件不支持</figcaption>
   </figure>
 
   <!-- ================= 二、视频 ================= -->
   <div class="group">
     <h2 class="group__title">二、视频链接 <small>S-03</small></h2>
-    <p class="group__note">优先取平台字幕；没有字幕就提示手动粘贴文本。本地视频转写成本高，先不做。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip"><b>一句话</b><small>打字</small></span>
-          <span class="chip"><b>网页</b><small>贴链接</small></span>
-          <span class="chip"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip chip--on"><b>视频</b><small>取字幕</small></span>
+          <span class="chip"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="field"><span class="field__ic"><i class="ic" data-icon="video"></i></span><span class="grow" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">https://video.example.com/watch?v=net-03</span><span class="small b" style="color:var(--blue-d)">解析</span></div>
         <div class="hd">
@@ -170,22 +155,20 @@
           <ol class="pts" style="font-size:13px"><li>TCP 面向连接，UDP 无连接。</li><li>三次握手保证双方收发能力正常。</li><li>超时重传与快速重传保证可靠。</li><li>…</li></ol></div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-05</b><span class="id">S-03</span>视频链接 · 有字幕
-      <p>只取字幕文本，不处理视频画面；展示时长与字幕字数让用户判断资料够不够。</p></figcaption>
+    <figcaption class="cap"><b>M2-05</b><span class="id">S-03</span>视频链接 · 有字幕</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip"><b>一句话</b><small>打字</small></span>
-          <span class="chip"><b>网页</b><small>贴链接</small></span>
-          <span class="chip"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip chip--on"><b>视频</b><small>取字幕</small></span>
+          <span class="chip"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="field"><span class="field__ic"><i class="ic" data-icon="video"></i></span><span class="grow" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">https://video.example.com/watch?v=net-04</span><span class="small b" style="color:var(--blue-d)">解析</span></div>
         <div class="hd hd--orange-l">
@@ -195,18 +178,15 @@
         <div class="ruled ruled--sm" style="min-height:124px;box-shadow:none"><div class="ruled__ph">粘贴文案、字幕或笔记…</div><div class="ruled__count">0 / 5000</div></div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-06</b><span class="id">S-03</span>视频链接 · 无字幕
-      <p>无字幕时退化为“粘贴文本”输入。粘贴字数上限（此处写 5000）文档未定，列为待确认。</p></figcaption>
+    <figcaption class="cap"><b>M2-06</b><span class="id">S-03</span>视频链接 · 无字幕</figcaption>
   </figure>
 
   <!-- ================= 三、检索与来源 ================= -->
   <div class="group">
     <h2 class="group__title">三、RAG 检索、来源标注与降级 <small>S-04 S-05</small></h2>
-    <p class="group__note">每题附来源标题 / 出处；检索失败降级为纯模型出题并显著提示。来源可核对是三个付费理由里的第一条。</p>
   </div>
 
   <figure class="frame">
@@ -222,7 +202,7 @@
           </ol></div>
         <div class="hd hd--blue-l hd--tight">
           <div class="rowline"><span class="b small">联网检索补充外部资料</span><span class="tg tg--on"></span></div>
-          <p class="tiny" style="opacity:.8;margin-top:4px">可选。检索失败会自动跳过，出题后显著提示。</p>
+          <p class="tiny" style="opacity:.8;margin-top:4px">可选。检索失败会自动跳过，不影响出题。</p>
           <div class="stack stack--6" style="margin-top:8px">
             <div class="row" style="box-shadow:none;padding:7px 9px"><span class="row__ic" style="width:28px;height:28px;background:#fff"><i class="ic" data-icon="search"></i></span><div class="row__main"><div class="row__s" style="color:var(--ink);font-weight:800">RFC 793 · Transmission Control Protocol</div><div class="row__s">ietf.org · 相关度高</div></div><span class="tag tag--ok">采用</span></div>
             <div class="row" style="box-shadow:none;padding:7px 9px"><span class="row__ic" style="width:28px;height:28px;background:#fff"><i class="ic" data-icon="search"></i></span><div class="row__main"><div class="row__s" style="color:var(--ink);font-weight:800">图解 TCP/IP：三次握手</div><div class="row__s">blog.example.com · 相关度中</div></div><span class="tag tag--ok">采用</span></div>
@@ -233,8 +213,7 @@
       </div>
       <div class="foot"><span class="btn btn--primary btn--block">开始出题 · 5 题</span></div>
     </div></div>
-    <figcaption class="cap"><b>M2-07</b><span class="id">S-04</span>资料要点归纳 + 联网检索
-      <p>内部资料先归纳为要点；再围绕主题检索外部资料（可关）。来源按相关度排序，低相关的自动跳过。</p></figcaption>
+    <figcaption class="cap"><b>M2-07</b><span class="id">S-04</span>资料要点归纳 + 联网检索</figcaption>
   </figure>
 
   <figure class="frame">
@@ -245,7 +224,7 @@
           <div class="panels"><i class="cur"></i><i></i><i></i><i></i><i></i></div>
           <div class="rowline"><span class="small muted">计算机网络讲义.pdf</span><span class="tag tag--mid">中等</span></div>
         </div>
-        <div class="hd hd--paper hd--tight"><p class="qstem"><span class="tag tag--type">单选</span>滑动窗口的主要作用是？<span class="tag tag--src">来源 · 讲义 P12</span></p></div>
+        <div class="hd hd--paper hd--tight"><p class="qstem"><span class="tag tag--type">单选</span>滑动窗口的主要作用是？<span class="tag tag--src"><i class="ic" data-icon="link"></i>来源 · 讲义 P12</span></p></div>
         <div class="stack opts">
           <div class="opt"><span class="opt__key">A</span><span class="opt__txt">进行流量控制</span></div>
           <div class="opt"><span class="opt__key">B</span><span class="opt__txt">进行拥塞控制</span></div>
@@ -260,12 +239,10 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-08</b><span class="id">S-05</span>答题页 · 来源标注
-      <p>题干后挂一枚“来源”贴纸，点开看出处与原文片段。Question.source 字段在 M0 已预留（title + url）。</p></figcaption>
+    <figcaption class="cap"><b>M2-08</b><span class="id">S-05</span>答题页 · 来源标注</figcaption>
   </figure>
 
   <figure class="frame">
@@ -277,7 +254,7 @@
           <div class="panels"><i class="cur"></i><i></i><i></i><i></i><i></i></div>
           <div class="rowline"><span class="small muted">计算机网络讲义.pdf</span><span class="tag tag--mid">中等</span></div>
         </div>
-        <div class="hd hd--paper hd--tight"><p class="qstem"><span class="tag tag--type">单选</span>滑动窗口的主要作用是？<span class="tag tag--src">来源 · 讲义 P12</span></p></div>
+        <div class="hd hd--paper hd--tight"><p class="qstem"><span class="tag tag--type">单选</span>滑动窗口的主要作用是？<span class="tag tag--src"><i class="ic" data-icon="link"></i>来源 · 讲义 P12</span></p></div>
         <div class="stack opts">
           <div class="opt"><span class="opt__key">A</span><span class="opt__txt">进行流量控制</span></div>
           <div class="opt"><span class="opt__key">B</span><span class="opt__txt">进行拥塞控制</span></div>
@@ -286,22 +263,20 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-09</b><span class="id">S-05</span>降级提示（检索失败）
-      <p>检索失败自动降级为纯模型出题，但首屏橙色横幅显著提示、可关闭。不静默降质是需求红线。</p></figcaption>
+    <figcaption class="cap"><b>M2-09</b><span class="id">S-05</span>降级提示（检索失败）</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="home" data-title="AI 知识闯关">
       <div class="body">
         <div class="tabs">
-          <span class="chip"><b>一句话</b><small>打字</small></span>
-          <span class="chip chip--on"><b>网页</b><small>贴链接</small></span>
-          <span class="chip"><b>文档</b><small>PDF Word</small></span>
-          <span class="chip"><b>视频</b><small>取字幕</small></span>
+          <span class="chip"><b><i class="ic" data-icon="text"></i>一句话</b><small>打字</small></span>
+          <span class="chip chip--on"><b><i class="ic" data-icon="link"></i>网页</b><small>贴链接</small></span>
+          <span class="chip"><b><i class="ic" data-icon="doc"></i>文档</b><small>PDF Word</small></span>
+          <span class="chip"><b><i class="ic" data-icon="video"></i>视频</b><small>取字幕</small></span>
         </div>
         <div class="field"><span class="field__ic"><i class="ic" data-icon="link"></i></span><span class="grow" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">https://mall.example.com/product/12345</span><span class="small b" style="color:var(--blue-d)">解析</span></div>
         <div class="hd hd--red-l center" style="margin-top:auto">
@@ -315,11 +290,11 @@
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M2-10</b><span class="id">S-01</span>网页解析失败
-      <p>反爬与动态渲染先不硬刚：失败后给三条路（重试 / 换链接 / 粘贴正文），用户不会停在死路。</p></figcaption>
+    <figcaption class="cap"><b>M2-10</b><span class="id">S-01</span>网页解析失败</figcaption>
   </figure>
 
 </main>
 <script src="proto.js"></script>
 </body>
 </html>
+

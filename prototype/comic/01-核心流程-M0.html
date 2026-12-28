@@ -3,38 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>M0 核心闭环 · 高保真原型 | AI 知识闯关学习小程序</title>
+<title>M0 核心闭环 · 原型 | AI 知识闯关学习小程序</title>
 <link rel="stylesheet" href="proto.css">
 </head>
 <body>
 <header class="docbar">
-  <span class="docbar__brand">AI 知识闯关 · 漫画风原型</span>
+  <span class="docbar__brand">AI 知识闯关 · 原型</span>
   <nav>
-    <a href="00-设计风格.html">设计风格</a>
     <a class="is-here" href="01-核心流程-M0.html">M0 核心闭环</a>
     <a href="02-学习闭环-M1.html">M1 学习闭环</a>
     <a href="03-多源输入-M2.html">M2 多源输入</a>
     <a href="04-商业化与运营-P1P2.html">P1/P2 商业化与运营</a>
     <a href="05-可点击演示.html">可点击演示</a>
   </nav>
-  <span class="docbar__ver">v0.6 高保真 · 风格已确认</span>
+  <span class="docbar__ver">v0.7</span>
 </header>
 
-<section class="dochead">
-  <h1>M0 核心闭环 · 高保真原型</h1>
-  <p>一句话 → 出题 → 逐题作答 + 即时讲解 → 成绩单 + 知识总结。全程免登录、免费、不依赖检索。共 16 屏，对应需求 C-01 ～ C-09，以及方案里的失败兜底与断点恢复。</p>
-  <div class="meta">
-    <span class="tag">画布 375 × 812</span><span class="tag">1px = 2rpx</span>
-    <span class="tag tag--mid">默认：中等 · 5 题</span><span class="tag tag--type">示例主题：TCP 三次握手</span>
-  </div>
-</section>
 
 <main class="board">
 
   <!-- ================= 一、输入 ================= -->
   <div class="group">
     <h2 class="group__title">一、输入 <small>pages/index</small></h2>
-    <p class="group__note">首页 = 输入页，冷启动直达。难度与题量给默认值、不强制设置；空值 / 纯符号 / 超长时行内提示、不发请求。底部固定免责声明。角色分工：主流程由学伴「阿蛋」陪伴，校验错误与答错解析由纠错角色「橡皮」出场。</p>
   </div>
 
   <figure class="frame">
@@ -42,9 +32,9 @@
       <div class="body">
         <div class="hero">
           <div class="mascot mascot--s anim-bob" data-mood="idle"></div>
-          <div class="bubble">今天想学点啥？<br><span class="small muted" style="font-weight:600">写一句话，我来出题</span></div>
+          <div class="bubble">今天想学<span class="hl-y">点啥</span>？<br><span class="small muted" style="font-weight:600">写一句话，我来出题</span></div>
         </div>
-        <div class="ruled">
+        <div class="ruled ruled--sm">
           <div class="ruled__ph">我想学……（一句话或一段话）</div>
           <div class="ruled__count">0 / 500</div>
         </div>
@@ -56,15 +46,14 @@
           <div class="lbl" style="width:auto">没想好？试试：</div>
           <div class="flow" style="margin-top:8px"><span class="chip chip--ghost">TCP 三次握手</span><span class="chip chip--ghost">教资·皮亚杰认知发展</span><span class="chip chip--ghost">光合作用的暗反应</span></div>
         </div>
+        <div class="comic" data-comic="steps"></div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">开始闯关</span>
-          <div class="center small muted">免登录 · 免费 · 不限次数</div>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
+          <div class="center small muted">免登录 · 今日剩余 3 / 3 组</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-01</b><span class="id">C-01 C-08</span>输入页 · 默认
-      <p>作业本横线纸做输入框，左红线 = 笔记本页边线；难度 / 题量是贴纸式分段选择；「试试」降低输入门槛。M0 不出现额度与付费入口。</p></figcaption>
+    <figcaption class="cap"><b>M0-01</b><span class="id">C-01 C-08</span>输入页 · 默认</figcaption>
   </figure>
 
   <figure class="frame">
@@ -74,7 +63,7 @@
           <div class="mascot mascot--s" data-cast="pi" data-mood="symp"></div>
           <div class="bubble bubble--red">光有符号，我没法出题呀</div>
         </div>
-        <div class="ruled ruled--err">
+        <div class="ruled ruled--sm ruled--err">
           <div>！！！！！！！！！！</div>
           <div class="ruled__count">10 / 500</div>
         </div>
@@ -83,67 +72,66 @@
           <div class="seg"><span class="chip chip--easy">基础</span><span class="chip chip--mid chip--on">中等</span><span class="chip chip--hard">进阶</span></div></div>
         <div class="fieldrow"><span class="lbl">题量</span>
           <div class="seg"><span class="chip chip--on">5 题</span><span class="chip">10 题</span></div></div>
-        <div class="hd hd--flat small" style="margin-top:auto">
-          <b>三条行内校验（都不发请求）</b>
-          <p class="muted">空 / 纯空白 →「先写一句想学什么吧」<br>纯符号 →「别全是符号呀，写两个字呗」<br>超过 500 字 →「超过 500 字啦，删掉 N 字再试」</p>
+        <div>
+          <div class="lbl" style="width:auto">没想好？试试：</div>
+          <div class="flow" style="margin-top:8px"><span class="chip chip--ghost">TCP 三次握手</span><span class="chip chip--ghost">教资·皮亚杰认知发展</span><span class="chip chip--ghost">光合作用的暗反应</span></div>
         </div>
-        <div class="stack stack--6">
+        <div class="comic" data-comic="steps"></div>
+        <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-02</b><span class="id">C-01</span>输入页 · 校验错误
-      <p>错误原位提示：输入框变红色虚线 + 下方一行手写红字；按钮保持禁用。三种文案见屏内灰框，均为客户端校验。</p></figcaption>
+    <figcaption class="cap"><b>M0-02</b><span class="id">C-01</span>输入页 · 校验错误</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="none" data-title="出题中">
       <div class="body body--center">
-        <div class="mascot mascot--l" data-mood="think" style="margin-top:60px"></div>
-        <div class="h1" style="margin-top:6px">翻书出题中<span class="dots"><i></i><i></i><i></i></span></div>
+        <div class="sfx sfx--blue" style="margin-top:4px">翻书中…</div>
+        <div class="comic comic--sq" data-comic="gen" style="margin-top:6px"></div>
+        <div class="h1" style="margin-top:8px">翻书出题中<span class="dots"><i></i><i></i><i></i></span></div>
         <div class="bubble bubble--yellow" style="margin-top:14px">正在翻书找资料…</div>
         <div class="small muted" style="margin-top:2px">已等待 3 秒 · 通常 5–20 秒</div>
+        <div class="flow" style="width:100%;justify-content:center;margin-top:8px"><span class="tag tag--ok"><i class="ic" data-icon="check"></i>拆解</span><span class="tag tag--mid"><i class="ic" data-icon="edit"></i>写题</span><span class="tag" style="opacity:.45"><i class="ic" data-icon="shield"></i>检查</span><span class="tag" style="opacity:.45"><i class="ic" data-icon="thunder"></i>排序</span></div>
         <div class="stack stack--6" style="width:100%;margin-top:auto;margin-bottom:40px">
           <span class="btn btn--block">取消并返回</span>
           <div class="disclaimer">取消后输入内容保留 · 首次使用已静默登录</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-03</b><span class="id">C-02 C-09</span>生成中页（pages/generating）
-      <p>进度是定时文案而非真实进度：0–6s「正在翻书找资料…」/ 6–15s「题目有点难想，再等等…」/ &gt;15s「马上就好，别走开！」。可取消返回，45s 看门狗兜底。</p></figcaption>
+    <figcaption class="cap"><b>M0-03</b><span class="id">C-02 C-09</span>生成中页（pages/generating）</figcaption>
   </figure>
 
   <!-- ================= 二、生成结果 ================= -->
   <div class="group">
     <h2 class="group__title">二、生成成功与失败兜底</h2>
-    <p class="group__note">失败不“凑数补齐”：自动重试 1 次仍失败 → 可读提示 + 重试 + 返回修改，输入一律保留。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="none" data-title="生成失败">
       <div class="body body--center">
-        <div class="mascot mascot--l" data-mood="panic" style="margin-top:70px"></div>
+        <div class="sfx" style="margin-top:52px">翻车了！</div>
+        <div class="mascot mascot--l" data-mood="panic"></div>
         <div class="hd hd--red-l" style="width:100%">
-          <div class="h2 center">哎呀，题目卡住了</div>
+          <div class="h2 center">哎呀，题目<span class="hl-r">卡住</span>了</div>
           <p class="center small" style="margin-top:4px">生成超时了（等了 45 秒）</p>
         </div>
         <div class="note note--blue note--flat" style="width:100%">已保留你的输入：<b>TCP 三次握手</b> · 中等 · 5 题</div>
         <div class="stack stack--6" style="width:100%;margin-top:auto;margin-bottom:34px">
           <span class="btn btn--primary btn--block">重试</span>
           <span class="btn btn--ghost btn--block">返回修改</span>
-          <div class="tiny muted center">错误码 LLM_TIMEOUT · requestId #7f3a…（INTERNAL 时展示）</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-04</b><span class="id">C-09</span>生成失败 · 可重试
-      <p>超时 / 非法 JSON（LLM_BAD_OUTPUT）/ 0 题合格（GENERATION_EMPTY）/ 限流共用一屏，只换一句原因。重试用新 requestId，新建会话。</p></figcaption>
+    <figcaption class="cap"><b>M0-04</b><span class="id">C-09</span>生成失败 · 可重试</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="none" data-title="登录失败">
       <div class="body body--center">
-        <div class="mascot mascot--l" data-mood="ouch" style="margin-top:70px"></div>
+        <div class="sfx" style="margin-top:52px">啊哦！</div>
+        <div class="mascot mascot--l" data-mood="ouch"></div>
         <div class="hd" style="width:100%">
           <div class="h2 center">登录没成功</div>
           <p class="center small muted" style="margin-top:4px">微信登录接口开小差了</p>
@@ -151,12 +139,10 @@
         <div class="stack stack--6" style="width:100%;margin-top:auto;margin-bottom:34px">
           <span class="btn btn--primary btn--block">登录失败，点击重试</span>
           <span class="btn btn--ghost btn--block">先返回</span>
-          <div class="tiny muted center">静默登录，没有注册流程 · 输入内容不会丢</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-05</b><span class="id">C-08 C-09</span>登录失败态（LOGIN_FAILED）
-      <p>首次点「开始闯关」前静默 Taro.login。token 过期为无感重登，不出现此页；只有 code 无效 / 微信接口异常才提示。</p></figcaption>
+    <figcaption class="cap"><b>M0-05</b><span class="id">C-08 C-09</span>登录失败态（LOGIN_FAILED）</figcaption>
   </figure>
 
   <figure class="frame">
@@ -176,12 +162,10 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-06</b><span class="id">C-04</span>答题页 · 未作答（单选）
-      <p>顶部进度做成连环画格子：绿=答对、红=答错、黄=当前。单题单屏；未选时提交禁用；右上角为用时。</p></figcaption>
+    <figcaption class="cap"><b>M0-06</b><span class="id">C-04</span>答题页 · 未作答（单选）</figcaption>
   </figure>
 
   <figure class="frame">
@@ -201,12 +185,10 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">提交答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-07</b><span class="id">C-04</span>答题页 · 已选未提交
-      <p>选中 = 荧光笔涂过的便签；可反复改选，提交后才锁定。</p></figcaption>
+    <figcaption class="cap"><b>M0-07</b><span class="id">C-04</span>答题页 · 已选未提交</figcaption>
   </figure>
 
   <figure class="frame">
@@ -227,15 +209,14 @@
         <div class="hd hd--green-l result">
           <div class="mascot" data-mood="happy"></div>
           <div class="grow">
-            <div class="rowline"><span class="h3">答对啦！</span><span class="tag">知识点 · 握手标志位</span></div>
+            <div class="rowline"><span class="h3"><span class="hl-g">答对</span>啦！</span><span class="tag">知识点 · 握手标志位</span></div>
             <p>第二次握手由服务端发出，同时带上 SYN 和 ACK：SYN 用来同步服务端自己的初始序号，ACK 用来确认客户端的 SYN。</p>
           </div>
         </div>
         <div class="mt-auto"><span class="btn btn--primary btn--block">下一题</span></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-08</b><span class="id">C-05</span>答题页 · 答对
-      <p>提交后锁定，≤1.5s 出结果（讲解在出题时已预生成）。爆炸框拟声词 + 角色表情承担“爽点”；解析 ≤200 字，一读完就点下一题。</p></figcaption>
+    <figcaption class="cap"><b>M0-08</b><span class="id">C-05</span>答题页 · 答对</figcaption>
   </figure>
 
   <figure class="frame">
@@ -264,8 +245,7 @@
         <div class="mt-auto"><span class="btn btn--primary btn--block">下一题</span></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-09</b><span class="id">C-05</span>答题页 · 答错
-      <p>答错也必须给讲解与错因：红笔写出“错在哪”，同时标出正确答案。文案自嘲但不羞辱用户。</p></figcaption>
+    <figcaption class="cap"><b>M0-09</b><span class="id">C-05</span>答题页 · 答错</figcaption>
   </figure>
 
   <figure class="frame">
@@ -283,12 +263,10 @@
         <div class="note note--flat small muted">判断题固定两个选项（A 正确 / B 错误），与单选按约 4:1 混合，5 题至少 1 道。</div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">提交答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-10</b><span class="id">C-02 C-04</span>答题页 · 判断题
-      <p>判断题用两张大卡片，选项文案固定为“正确 / 错误”，answerKey 只能是 A 或 B。</p></figcaption>
+    <figcaption class="cap"><b>M0-10</b><span class="id">C-02 C-04</span>答题页 · 判断题</figcaption>
   </figure>
 
   <figure class="frame">
@@ -307,42 +285,39 @@
         <div class="hd hd--green-l result">
           <div class="mascot" data-mood="cheer"></div>
           <div class="grow">
-            <div class="rowline"><span class="h3">最后一题，答对！</span><span class="tag">知识点 · 连接建立</span></div>
+            <div class="rowline"><span class="h3">最后一题，<span class="hl-g">答对</span>！</span><span class="tag">知识点 · 连接建立</span></div>
             <p>三次握手完成后，双方都已确认彼此的收发能力并同步了序号，连接进入 ESTABLISHED，可双向传输数据。</p>
           </div>
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--primary btn--block">查看闯关报告</span>
-          <div class="tiny muted center">报告约 2–3 秒生成，统计由系统计算</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-11</b><span class="id">C-04 C-06</span>答题页 · 最后一题答完
-      <p>最后一题的按钮变为「查看闯关报告」；全部格子填满后 redirectTo 报告页。</p></figcaption>
+    <figcaption class="cap"><b>M0-11</b><span class="id">C-04 C-06</span>答题页 · 最后一题答完</figcaption>
 
   </figure>
   <!-- ================= 三、报告 ================= -->
   <div class="group">
     <h2 class="group__title">三、成绩单与复盘报告 <small>pages/report</small></h2>
-    <p class="group__note">报告页 = 成绩单 + ≤5 条知识总结 + 薄弱知识点 + 逐题回看。数字全部由代码计算，AI 只写总结；总结失败时用规则模板兜底、标注“规则生成”。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="闯关报告">
       <div class="body">
-        <div class="hd hd--tape" style="margin-top:24px">
+        <div class="hd hd--tape" style="margin-top:12px">
           <span class="stamp stamp--worn" style="right:8px;top:-28px">通关</span>
           <div class="score">
             <div class="score__num">80<span class="score__pct">%</span></div>
             <div class="grow">
-              <div class="h2">这一关，漂亮！</div>
+              <div class="h2">这一关，<span class="hl-y">漂亮</span>！</div>
               <div class="small muted">TCP 三次握手 · 中等 · 5 题</div>
               <div class="kpi" style="margin-top:8px"><div><b>4/5</b><span>答对</span></div><div><b>01:33</b><span>用时</span></div><div><b>5</b><span>题数</span></div></div>
             </div>
           </div>
         </div>
         <div class="hd hd--tight">
-          <div class="rowline"><span class="h3">知识总结</span><span class="tag tag--ai">AI 总结 · 5 条</span></div>
+          <div class="rowline"><span class="h3"><i class="ic" data-icon="bulb"></i>知识总结</span><span class="tag tag--ai">AI 总结 · 5 条</span></div>
           <ol class="pts" style="font-size:13px;line-height:1.45">
             <li>三次握手依次交换 SYN、SYN+ACK、ACK，本质是同步双方初始序号并确认收发能力。</li>
             <li>第二次握手后服务端处于 SYN-RCVD，收到第三次 ACK 才进入 ESTABLISHED。</li>
@@ -359,11 +334,9 @@
       <div class="foot">
         <div class="grid2"><span class="btn btn--primary">再练一套</span><span class="btn">逐题回看</span></div>
         <div class="grid2"><span class="btn btn--sm" style="background:var(--blue-l)">分享报告 · M1</span><span class="btn btn--sm" style="background:var(--blue-l)">学习分析 · M1</span></div>
-        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-12</b><span class="id">C-06 C-07</span>报告页 · 成绩单 + 知识总结
-      <p>成绩单做成“老师批过的卷子”：正确率用红笔圈出，右上盖“通关”印章。总结每条 ≤60 字、一页读完。分享与分析是 M1 能力，M0 先占位不显示。</p></figcaption>
+    <figcaption class="cap"><b>M0-12</b><span class="id">C-06 C-07</span>报告页 · 成绩单 + 知识总结</figcaption>
   </figure>
 
   <figure class="frame">
@@ -383,26 +356,25 @@
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-13</b><span class="id">C-06</span>报告页 · 逐题回看
-      <p>像一条连环画：每格 = 一题。默认折叠，错题默认展开；点任意一格展开题干 / 我的答案 / 正确答案 / 解析。所有模型文本纯文本渲染。</p></figcaption>
+    <figcaption class="cap"><b>M0-13</b><span class="id">C-06</span>报告页 · 逐题回看</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="闯关报告">
       <div class="body">
-        <div class="hd hd--tape" style="margin-top:24px">
+        <div class="hd hd--tape" style="margin-top:12px">
           <span class="stamp stamp--worn" style="right:8px;top:-28px">通关</span>
           <div class="score">
             <div class="score__num">80<span class="score__pct">%</span></div>
             <div class="grow">
-              <div class="h2">这一关，漂亮！</div>
+              <div class="h2">这一关，<span class="hl-y">漂亮</span>！</div>
               <div class="small muted">TCP 三次握手 · 中等 · 5 题</div>
               <div class="kpi" style="margin-top:8px"><div><b>4/5</b><span>答对</span></div><div><b>01:33</b><span>用时</span></div><div><b>5</b><span>题数</span></div></div>
             </div>
           </div>
         </div>
         <div class="hd hd--tight">
-          <div class="rowline"><span class="h3">知识总结</span><span class="tag tag--warn">规则生成</span></div>
+          <div class="rowline"><span class="h3"><i class="ic" data-icon="bulb"></i>知识总结</span><span class="tag tag--warn">规则生成</span></div>
           <ol class="pts" style="font-size:13px;line-height:1.45">
             <li>本次共 5 题，答对 4 题，正确率 80%。</li>
             <li>薄弱知识点：握手状态迁移。</li>
@@ -415,17 +387,14 @@
       </div>
       <div class="foot">
         <div class="grid2"><span class="btn btn--primary">再练一套</span><span class="btn">逐题回看</span></div>
-        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-14</b><span class="id">C-07</span>报告页 · 总结兜底（summarySource = fallback）
-      <p>报告链重试 1 次仍失败时，统计与薄弱点照常展示，总结换成规则模板并明确标注“规则生成”，保证报告一定出。</p></figcaption>
+    <figcaption class="cap"><b>M0-14</b><span class="id">C-07</span>报告页 · 总结兜底（summarySource = fallback）</figcaption>
   </figure>
 
   <!-- ================= 四、恢复与不足 ================= -->
   <div class="group">
     <h2 class="group__title">四、断点恢复与题数不足</h2>
-    <p class="group__note">中途退出重进直接回到当前题；合格题少于请求数时按实际数量继续，并如实告知。</p>
   </div>
 
   <figure class="frame">
@@ -445,13 +414,11 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
         <div class="toast">已恢复，继续第 3 题</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-15</b><span class="id">C-09</span>断点恢复（GET /sessions/{id}）
-      <p>本地有 sessionId 即恢复；已答题保持锁定并显示判定，不可回改；status = reported 时直接跳报告页。</p></figcaption>
+    <figcaption class="cap"><b>M0-15</b><span class="id">C-09</span>断点恢复（GET /sessions/{id}）</figcaption>
   </figure>
 
   <figure class="frame">
@@ -472,15 +439,14 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M0-16</b><span class="id">C-03</span>题数不足（actualCount &lt; requestedCount）
-      <p>校验后 1 题不合格被剔除：以实际 4 题继续，进度格子同步变 4 格，首屏横幅如实告知。</p></figcaption>
+    <figcaption class="cap"><b>M0-16</b><span class="id">C-03</span>题数不足（actualCount &lt; requestedCount）</figcaption>
   </figure>
 
 </main>
 <script src="proto.js"></script>
 </body>
 </html>
+

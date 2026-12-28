@@ -1,10 +1,11 @@
 /* =====================================================================
-   AI 知识闯关学习小程序 · 漫画风原型脚本（高保真 v0.6）
+   AI 知识闯关学习小程序 · 漫画风原型脚本（v0.7 清爽校园漫画风）
    1) 三人角色组：阿蛋（学伴）/ 鸭梨（压力与提醒）/ 橡皮（纠错），内联 SVG
    2) 手绘风图标：<i class="ic" data-icon="back"></i>
    3) 拟声词爆炸框：<div class="burst" data-text="叮！" data-tone="green"></div>
-   4) 手机外壳：<div class="screen" data-nav="home|sub|none" data-title="…" data-tab="home|me|none">
-   5) 画布等比缩放：一行三列、响应式
+   4) 漫画小插图：<div class="comic" data-comic="steps|gen|empty|stack"></div>
+   5) 手机外壳：<div class="screen" data-nav="home|sub|none" data-title="…" data-tab="home|me|none">
+   6) 画布等比缩放：一行三列、响应式
    ===================================================================== */
 (function () {
   'use strict';
@@ -12,7 +13,7 @@
       YELLOW = '#FFD43B', ORANGE = '#FF8A3D', PEAR = '#BFE08A', PINK = '#FF9DB0';
   var VIEW = '-6 -14 212 224';
   var OPEN = '<svg viewBox="' + VIEW + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
-  var FONT = 'ZCOOL KuaiLe, PingFang SC, Microsoft YaHei, sans-serif';
+  var FONT = 'MiSans, HarmonyOS Sans SC, PingFang SC, Microsoft YaHei, sans-serif';
 
   /* ---------- 画笔小工具 ---------- */
   function S(d, w) { return '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="' + (w || 5.5) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
@@ -62,10 +63,9 @@
     shrug: { brow: B_SAD,   eye: DOT(72, 104) + DOT(128, 104),   mouth: M_FLAT,  arm: A_SHRUG }
   };
 
-  function egg(mood) {
+  function eggInner(mood) {
     var f = DAN[mood] || DAN.idle;
-    return OPEN +
-      '<ellipse cx="100" cy="198" rx="54" ry="5" fill="rgba(35,33,29,.14)"/>' +
+    return '<ellipse cx="100" cy="198" rx="54" ry="5" fill="rgba(35,33,29,.14)"/>' +
       (f.behind || '') +
       '<path d="' + EGG + '" fill="' + BODY + '" stroke="' + INK + '" stroke-width="6" stroke-linejoin="round"/>' +
       S('M82 186q-3 10 6 10M118 186q3 10-6 10', 6) +
@@ -73,9 +73,11 @@
       S('M120 20l5 9-7 6 6 9', 3.5) +
       '<g transform="rotate(-22 122 32)"><rect x="101" y="25" width="42" height="14" rx="7" fill="' + BAND + '" stroke="' + INK + '" stroke-width="3.5"/>' +
       '<g fill="' + INK + '" opacity=".3"><circle cx="113" cy="32" r="1.4"/><circle cx="122" cy="32" r="1.4"/><circle cx="131" cy="32" r="1.4"/></g></g>' +
-      blush(54, 146, 127) + f.brow + f.eye + f.mouth + (f.extra || '') +
-      '</svg>';
+      blush(54, 146, 127) + f.brow + f.eye + f.mouth + (f.extra || '');
   }
+  function egg(mood) { return OPEN + eggInner(mood) + '</svg>'; }
+  /* 把阿蛋按比例放进漫画格：cx / cy 为身体中心 */
+  function eggAt(cx, cy, s, mood) { return '<g transform="translate(' + (cx - 100 * s).toFixed(1) + ' ' + (cy - 105 * s).toFixed(1) + ') scale(' + s + ')">' + eggInner(mood) + '</g>'; }
 
   /* =====================================================================
      鸭梨 · 压力与提醒：额度用尽、待复习、薄弱点、重排
@@ -215,7 +217,25 @@
     erase: '<path d="M4 15l8-9 7 6-8 9H7z"/><path d="M4 21h16"/>',
     fire: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-5 0 2 1 3 2 3 0-3-1-5 1-8z"/>',
     ad: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
-    heat: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
+    heat: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    /* v0.7 新增 */
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 3 4.5M17 6h2.5a2.5 2.5 0 0 1-3 4.5M12 14v3M8.5 20h7M10 17h4"/>',
+    medal: '<circle cx="12" cy="14.5" r="5"/><path d="M9 3.5l2 6M15 3.5l-2 6M10.3 14.5l1.2 1.2 2.2-2.6"/>',
+    bulb: '<path d="M9.5 18h5M10.3 21h3.4M8 13a5.5 5.5 0 1 1 8 0c-.9.9-1.3 1.7-1.3 3H9.3c0-1.3-.4-2.1-1.3-3z"/><path d="M12 2.5V4M4.5 6l1.2 1M19.5 6l-1.2 1"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10.5h16M8 3v4M16 3v4M8 14.5h.5M12 14.5h.5M16 14.5h.5"/>',
+    crown: '<path d="M3.5 9l4.5 3 4-6 4 6 4.5-3-1.8 9.5a1.5 1.5 0 0 1-1.5 1.2H6.8a1.5 1.5 0 0 1-1.5-1.2z"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM20 18H6.5A2.5 2.5 0 0 0 4 20.5M8 7.5h8M8 11h5"/>',
+    thunder: '<path d="M13 3L5 13.5h6L10.5 21 19 10h-6z"/>',
+    sparkle: '<path d="M11 3l1.6 4.6L17 9.2l-4.4 1.6L11 15.4 9.4 10.8 5 9.2l4.4-1.6zM18.3 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    arrow: '<path d="M5 12h13M13 6l6 6-6 6"/>',
+    image: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4.5 17l4.5-4.5 4 4 3-3 3.5 3.5"/>',
+    edit: '<path d="M4 20h16M5 16.5V20h3.5L19 9.5a2.1 2.1 0 0 0-3-3zM13.5 6.5l3 3"/>',
+    trash: '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13M10 11v5M14 11v5"/>',
+    shield: '<path d="M12 3l7 3v5.5c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5V6z"/><path d="M9 12l2 2 4-4.5"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 16.3v.5"/>',
+    bookmark: '<path d="M7 3.5h10V21l-5-3.5L7 21z"/>',
+    thumb: '<path d="M7 11v9H4v-9zM7 11l3.5-6.5A1.8 1.8 0 0 1 13.6 6l-.9 3.5H19a1.6 1.6 0 0 1 1.6 2l-1.5 6.5A2 2 0 0 1 17.1 20H7"/>',
+    coin: '<circle cx="12" cy="12" r="8"/><path d="M9 8l3 3 3-3M12 11v6M9.5 13.5h5M9.5 15.5h5"/>'
   };
   function icon(name) {
     return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
@@ -242,10 +262,132 @@
       }
     }
     return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + sp +
-      '<polygon points="' + pts.trim() + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="3.5" stroke-linejoin="round"/>' +
-      '<text x="50" y="51" text-anchor="middle" dominant-baseline="central" font-family="' + FONT + '" font-size="' +
-      (text.length > 2 ? 21 : 30) + '" fill="' + txt + '">' + text + '</text></svg>';
+      '<polygon points="' + pts.trim() + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<text x="50" y="52" text-anchor="middle" dominant-baseline="central" font-family="' + FONT + '" font-weight="900" letter-spacing=".5" font-size="' +
+      (text.length > 2 ? 20 : 28) + '" fill="' + txt + '">' + text + '</text></svg>';
   }
+
+  /* =====================================================================
+     漫画小插图：steps 三格（怎么玩）· gen 四格（出题中）· empty 单格（空态）· stack 单格（档案）
+     用法：<div class="comic" data-comic="gen"></div>
+     ===================================================================== */
+  function cpanel(x, y, w, h, r, fill) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + (fill || '#fff') + '" stroke="' + INK + '" stroke-width="2.5"/>'; }
+  function ctext(x, y, t, size, fill, rot, weight) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="' + FONT + '" font-size="' + size + '" font-weight="' + (weight || 800) + '" fill="' + fill + '"' +
+      (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '>' + t + '</text>';
+  }
+  function sfx(x, y, t, color, size, rot) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="' + FONT + '" font-size="' + (size || 13) + '" font-weight="900" letter-spacing="1" fill="' + color + '"' +
+      ' stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" paint-order="stroke" transform="rotate(' + (rot == null ? -8 : rot) + ' ' + x + ' ' + y + ')">' + t + '</text>';
+  }
+  function star4(x, y, r, fill) {
+    return '<path d="M' + x + ' ' + (y - r) + 'q' + (r * .25) + ' ' + (r * .75) + ' ' + r + ' ' + r + 'q-' + (r * .75) + ' ' + (r * .25) + ' -' + r + ' ' + r +
+      'q-' + (r * .25) + ' -' + (r * .75) + ' -' + r + ' -' + r + 'q' + (r * .75) + ' -' + (r * .25) + ' ' + r + ' -' + r + 'z" fill="' + (fill || YELLOW) + '" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>';
+  }
+  function cnum(x, y, n) { return '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + INK + '"/>' + ctext(x, y + 3.6, n, 10, '#fff', 0, 900); }
+  function cap(x, y, w, t) { return '<path d="M' + (x + 2) + ' ' + y + 'h' + (w - 4) + 'v10a8 8 0 0 1-8 8h-' + (w - 16) + 'a8 8 0 0 1-8-8z" fill="' + YELLOW + '"/>' + ctext(x + w / 2, y + 15, t, 11.5, INK, 0, 900); }
+  var CLINE = '#D9CFB8';
+  function paper(x, y, w, h, rot, marks) {
+    var g = '<g transform="translate(' + x + ' ' + y + ')' + (rot ? ' rotate(' + rot + ')' : '') + '"><rect width="' + w + '" height="' + h + '" rx="4" fill="#fff" stroke="' + INK + '" stroke-width="2"/>';
+    for (var i = 1; i <= 3; i++) g += '<path d="M7 ' + (12 + i * 9) + 'h' + (w - 14 - (i % 2) * 8) + '" stroke="' + CLINE + '" stroke-width="2" stroke-linecap="round"/>';
+    return g + (marks || '') + '</g>';
+  }
+  var check = function (x, y, s, c) { return '<path d="M' + x + ' ' + (y + s * .5) + 'l' + (s * .4) + ' ' + (s * .45) + 'l' + (s * .9) + ' -' + s + '" fill="none" stroke="' + (c || '#2EAD63') + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'; };
+
+  var COMICS = {};
+  /* 三格：写一句 → AI 出题 → 开始闯关 */
+  COMICS.steps = function () {
+    var out = '<svg viewBox="0 0 330 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    [0, 120, 240].forEach(function (x, i) {
+      out += '<g class="cp" data-p="' + (i + 1) + '">' + cpanel(x, 0, 96, 84, 14, '#fff') + '<g clip-path="url(#cp' + i + ')">';
+      if (i === 0) {
+        out += '<rect x="' + (x + 14) + '" y="12" width="68" height="42" rx="4" fill="#FFFDF4" stroke="' + INK + '" stroke-width="2"/>' +
+          '<path d="M' + (x + 24) + ' 8v48" stroke="' + '#E8452F' + '" stroke-width="1.5" opacity=".45"/>' +
+          [22, 32, 42].map(function (yy) { return '<path d="M' + (x + 30) + ' ' + yy + 'h46" stroke="' + CLINE + '" stroke-width="1.8" stroke-linecap="round"/>'; }).join('') +
+          '<path d="M' + (x + 31) + ' 21q6-3 11 0t12 0" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round"/>' +
+          '<g transform="rotate(-38 ' + (x + 66) + ' 36)"><rect x="' + (x + 50) + '" y="32" width="30" height="9" rx="2" fill="' + YELLOW + '" stroke="' + INK + '" stroke-width="2"/>' +
+          '<path d="M' + (x + 80) + ' 32l9 4.5-9 4.5z" fill="#F9CBA6" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/><path d="M' + (x + 84) + ' 34.5l3 2-3 2z" fill="' + INK + '"/></g>';
+      } else if (i === 1) {
+        out += '<rect x="' + (x + 15) + '" y="10" width="66" height="44" rx="7" fill="#fff" stroke="' + INK + '" stroke-width="2"/>' +
+          '<circle cx="' + (x + 28) + '" cy="21" r="8" fill="' + '#2F6BDE' + '" stroke="' + INK + '" stroke-width="2"/>' + ctext(x + 28, 25, 'Q', 10, '#fff', 0, 900) +
+          '<path d="M' + (x + 41) + ' 19h30M' + (x + 41) + ' 27h22" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>' +
+          ['A', 'B', 'C', 'D'].map(function (k, j) { return '<rect x="' + (x + 21 + j * 14) + '" y="37" width="12" height="12" rx="3" fill="' + [YELLOW, '#DCE7FF', '#D8F3E2', '#FFE3DC'][j] + '" stroke="' + INK + '" stroke-width="1.6"/>' + ctext(x + 27 + j * 14, 46.2, k, 7.5, INK, 0, 900); }).join('') +
+          star4(x + 86, 13, 5) + star4(x + 11, 49, 4, '#fff');
+      } else {
+        out += eggAt(x + 44, 34, .27, 'cheer') +
+          '<path d="M' + (x + 66) + ' 14v26" stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round"/><path d="M' + (x + 66) + ' 14h16l-4 5 4 5h-16z" fill="' + '#E8452F' + '" stroke="' + INK + '" stroke-width="1.8" stroke-linejoin="round"/>' +
+          star4(x + 86, 46, 4.5);
+      }
+      out += '</g>' + cap(x, 62, 96, ['① 写一句', '② AI 出题', '③ 开始闯关'][i]) + '</g>';
+      if (i < 2) out += '<path d="M' + (x + 103) + ' 34l5 6-5 6" fill="none" stroke="' + INK + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>';
+    });
+    return out + '<defs><clipPath id="cp0"><rect x="1" y="1" width="94" height="60" rx="13"/></clipPath><clipPath id="cp1"><rect x="121" y="1" width="94" height="60" rx="13"/></clipPath><clipPath id="cp2"><rect x="241" y="1" width="94" height="60" rx="13"/></clipPath></defs></svg>';
+  };
+  /* 四格：出题中的四个瞬间 */
+  COMICS.gen = function () {
+    var out = '<svg viewBox="0 0 224 224" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    var pos = [[0, 0], [120, 0], [0, 120], [120, 120]];
+    pos.forEach(function (p, i) {
+      var x = p[0], y = p[1], cx = x + 52, cy = y + 54;
+      out += '<g class="cp" data-p="' + (i + 1) + '">' + cpanel(x, y, 104, 104, 14, i === 2 ? '#FFFDF4' : '#fff') + '<g clip-path="url(#cg' + i + ')">';
+      if (i === 0) {
+        out += eggAt(cx, cy - 6, .3, 'think') +
+          '<path d="M' + (x + 20) + ' ' + (y + 88) + 'q16-9 32 0q16-9 32 0v8q-16-7-32 0q-16-7-32 0z" fill="#fff" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+          '<path d="M' + (x + 24) + ' ' + (y + 91) + 'h24M' + (x + 56) + ' ' + (y + 91) + 'h24" stroke="' + CLINE + '" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<g fill="#fff" stroke="' + INK + '" stroke-width="1.8"><circle cx="' + (x + 90) + '" cy="' + (y + 22) + '" r="4"/><circle cx="' + (x + 96) + '" cy="' + (y + 28) + '" r="3"/></g>' +
+          sfx(x + 86, y + 99, '哗哗', '#2F6BDE', 10, -6);
+      } else if (i === 1) {
+        out += eggAt(cx, cy, .3, 'panic') +
+          [[14, 20, -18], [82, 26, 14], [20, 76, 12], [80, 74, -10]].map(function (q) {
+            return '<g transform="rotate(' + q[2] + ' ' + (x + q[0] + 6) + ' ' + (y + q[1] + 8) + ')"><rect x="' + (x + q[0]) + '" y="' + (y + q[1]) + '" width="13" height="17" rx="2" fill="#fff" stroke="' + INK + '" stroke-width="1.6"/><path d="M' + (x + q[0] + 3) + ' ' + (y + q[1] + 6) + 'h7M' + (x + q[0] + 3) + ' ' + (y + q[1] + 10) + 'h5" stroke="#B8B2A4" stroke-width="1.4" stroke-linecap="round"/></g>';
+          }).join('') + sfx(cx, y + 20, '唰唰', '#E8452F', 12);
+      } else if (i === 2) {
+        out += '<g stroke="' + INK + '" stroke-width="2.2" stroke-linecap="round">' + [0, 45, 90, 135, 180, 225, 270, 315].map(function (a) {
+          var r = a * Math.PI / 180; return '<path d="M' + (cx + 17 * Math.cos(r)).toFixed(1) + ' ' + (y + 30 + 17 * Math.sin(r)).toFixed(1) + 'L' + (cx + 23 * Math.cos(r)).toFixed(1) + ' ' + (y + 30 + 23 * Math.sin(r)).toFixed(1) + '"/>';
+        }).join('') + '</g>' +
+          '<circle cx="' + cx + '" cy="' + (y + 30) + '" r="11" fill="' + YELLOW + '" stroke="' + INK + '" stroke-width="2.2"/>' +
+          '<rect x="' + (cx - 5) + '" y="' + (y + 40) + '" width="10" height="7" rx="2" fill="#fff" stroke="' + INK + '" stroke-width="2"/>' +
+          eggAt(cx, y + 82, .22, 'happy') + sfx(x + 86, y + 18, '叮！', '#2EAD63', 13);
+      } else {
+        out += paper(x + 24, y + 14, 46, 56, -6, check(6, 22, 8) + check(6, 40, 8) + '<circle cx="35" cy="46" r="9" fill="none" stroke="#E8452F" stroke-width="2"/>' + ctext(35, 50, '优', 10, '#B8321F', 0, 900)) +
+          eggAt(x + 80, y + 78, .22, 'cheer') + star4(x + 92, y + 24, 5) + star4(x + 14, y + 84, 4);
+      }
+      out += '</g>' + cnum(x + 13, y + 13, i + 1) + '</g>';
+    });
+    return out + '<defs>' + pos.map(function (p, i) { return '<clipPath id="cg' + i + '"><rect x="' + (p[0] + 1.2) + '" y="' + (p[1] + 1.2) + '" width="101.6" height="101.6" rx="13"/></clipPath>'; }).join('') + '</defs></svg>';
+  };
+  /* 单格：空态 */
+  COMICS.empty = function () {
+    return '<svg viewBox="0 0 224 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="cp">' +
+      cpanel(0, 0, 224, 120, 16, '#fff') + '<g clip-path="url(#ce)">' +
+      paper(20, 26, 72, 84, -7, '<path d="M14 6v74" stroke="#E8452F" stroke-width="1.5" opacity=".4"/>') +
+      '<path d="M114 62q8-13 19-5" fill="none" stroke="' + INK + '" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5"/>' +
+      eggAt(174, 74, .4, 'shrug') + sfx(140, 27, '空空如也', '#2F6BDE', 15) + star4(206, 18, 4.5) +
+      '</g></g><defs><clipPath id="ce"><rect x="1.2" y="1.2" width="221.6" height="117.6" rx="15"/></clipPath></defs></svg>';
+  };
+  /* 单格：学习档案越摞越厚 */
+  COMICS.stack = function (labels) {
+    labels = labels && labels.length ? labels.slice(0, 3) : ['TCP 三次握手', '学习动机', '光合作用'];
+    var colors = ['#DCE7FF', '#D8F3E2', '#FFE3DC'], out = '<svg viewBox="0 0 343 108" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g class="cp">' +
+      cpanel(0, 0, 343, 108, 16, '#fff') + '<g clip-path="url(#cs)">';
+    labels.forEach(function (t, i) {
+      var y = 84 - i * 17, w = 104 - i * 6, x = 18 + i * 3;
+      out += '<g><rect x="' + x + '" y="' + y + '" width="' + w + '" height="17" rx="4" fill="' + colors[i] + '" stroke="' + INK + '" stroke-width="2"/>' +
+        '<rect x="' + x + '" y="' + y + '" width="7" height="17" rx="2" fill="' + INK + '" opacity=".85"/>' +
+        '<text x="' + (x + 14) + '" y="' + (y + 12.2) + '" font-family="' + FONT + '" font-size="9.5" font-weight="800" fill="' + INK + '">' + t + '</text></g>';
+    });
+    /* 阿蛋坐在摞起的本子顶上：本子越少，坐得越低 */
+    var top = 84 - (labels.length - 1) * 17;
+    out += eggAt(66, top - 20, .2, 'cheer') + star4(136, 28, 5) + star4(128, 70, 4, '#fff') +
+      '<path d="M152 22h176a10 10 0 0 1 10 10v34a10 10 0 0 1-10 10H170l-12 12v-12h-6a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10z" fill="' + '#FFF4C7' + '" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<text x="166" y="45" font-family="' + FONT + '" font-size="14" font-weight="900" fill="' + INK + '">档案越来越厚啦</text>' +
+      '<text x="166" y="63" font-family="' + FONT + '" font-size="10.5" font-weight="600" fill="#56514A">每闯一关，就多一本</text>' +
+      '</g></g><defs><clipPath id="cs"><rect x="1.2" y="1.2" width="340.6" height="105.6" rx="15"/></clipPath></defs></svg>';
+    return out;
+  };
+  var CUID = 0;
+  /* u 为实例编号：让同一页里多幅漫画的 clipPath id 不重复 */
+  function comic(name, arg, u) { return (COMICS[name] || COMICS.stack)(arg).replace(/(#|id=")(cp\d|cg\d|ce|cs)(?=[")])/g, '$1$2' + u); }
 
   /* =====================================================================
      手机外壳 / 填充 / 缩放
@@ -276,6 +418,11 @@
       el.innerHTML = (CAST[kind] || egg)(el.dataset.mood || 'idle');
     });
     root.querySelectorAll('.ic[data-icon]').forEach(function (el) { el.innerHTML = icon(el.dataset.icon); });
+    root.querySelectorAll('.comic[data-comic]').forEach(function (el) {
+      if (el.dataset.done) return;
+      el.innerHTML = comic(el.dataset.comic, el.dataset.labels ? el.dataset.labels.split('|') : null, ++CUID);
+      el.dataset.done = '1';
+    });
     root.querySelectorAll('.burst').forEach(function (el) {
       if (el.dataset.done) return;
       var t = el.dataset.text || el.textContent.trim();
@@ -296,11 +443,6 @@
   }
 
   function init() {
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
-    svg.style.position = 'absolute';
-    svg.innerHTML = '<filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6"/></filter>';
-    document.body.appendChild(svg);
     document.querySelectorAll('.screen:not([data-w])').forEach(mount);
     paint(document);
     fit();
@@ -312,6 +454,6 @@
     }
   }
 
-  window.PROTO = { cast: CAST, icon: icon, iconEl: iconEl, burst: burst, mount: mount, paint: paint, fit: fit };
+  window.PROTO = { cast: CAST, icon: icon, iconEl: iconEl, burst: burst, comic: comic, mount: mount, paint: paint, fit: fit };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

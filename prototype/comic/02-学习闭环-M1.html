@@ -3,35 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>M1 学习闭环 · 高保真原型 | AI 知识闯关学习小程序</title>
+<title>M1 学习闭环 · 原型 | AI 知识闯关学习小程序</title>
 <link rel="stylesheet" href="proto.css">
 </head>
 <body>
 <header class="docbar">
-  <span class="docbar__brand">AI 知识闯关 · 漫画风原型</span>
+  <span class="docbar__brand">AI 知识闯关 · 原型</span>
   <nav>
-    <a href="00-设计风格.html">设计风格</a>
     <a href="01-核心流程-M0.html">M0 核心闭环</a>
     <a class="is-here" href="02-学习闭环-M1.html">M1 学习闭环</a>
     <a href="03-多源输入-M2.html">M2 多源输入</a>
     <a href="04-商业化与运营-P1P2.html">P1/P2 商业化与运营</a>
     <a href="05-可点击演示.html">可点击演示</a>
   </nav>
-  <span class="docbar__ver">v0.6 高保真 · 风格已确认</span>
+  <span class="docbar__ver">v0.7</span>
 </header>
 
-<section class="dochead">
-  <h1>M1 学习闭环 · 高保真原型</h1>
-  <p>复盘资产化：分享报告、学习记录、个人学习分析、报告导出、错题本、薄弱点再练。对应需求 R-01 ～ R-06。这一批新增底部 Tab「闯关 / 我的」，原始需求 5、6 在这里补齐。</p>
-  <div class="meta"><span class="tag">共 10 屏</span><span class="tag tag--ok">新增：我的 Tab</span><span class="tag tag--ai">示例数据为虚构</span></div>
-</section>
 
 <main class="board">
 
   <!-- ================= 一、分享 ================= -->
   <div class="group">
     <h2 class="group__title">一、分享报告 <small>R-01 · R-04</small></h2>
-    <p class="group__note">分享的是“一套别人能直接用的学习资料”，不是晒成绩：卡片 = 标题 + 得分 + 主题；好友打开看摘要，可一键开同主题新题。分享失败不阻塞学习流程。</p>
   </div>
 
   <figure class="frame">
@@ -67,8 +60,7 @@
         <div class="grid2"><span class="btn btn--sm">保存长图</span><span class="btn btn--sm">取消</span></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-01</b><span class="id">R-01 R-04</span>报告页 · 分享面板
-      <p>底部弹层预览微信分享卡片；「保存长图」复用 R-04 的导出链路。useShareAppMessage 带 shareId，不暴露 openid。</p></figcaption>
+    <figcaption class="cap"><b>M1-01</b><span class="id">R-01 R-04</span>报告页 · 分享面板</figcaption>
   </figure>
 
   <figure class="frame">
@@ -93,11 +85,9 @@
       <div class="foot">
         <span class="btn btn--primary btn--block">我也要闯这一关</span>
         <div class="center small muted">同一主题，AI 重新出 5 道新题</div>
-        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-02</b><span class="id">R-01</span>分享落地页（好友打开）
-      <p>公开只读快照（shareId）。「我也要闯这一关」= 一次获客：直接复用出题接口，把原主题当作新输入。</p></figcaption>
+    <figcaption class="cap"><b>M1-02</b><span class="id">R-01</span>分享落地页（好友打开）</figcaption>
   </figure>
 
   <figure class="frame">
@@ -123,24 +113,21 @@
       </div>
       <div class="foot">
         <span class="btn btn--primary btn--block">保存到相册</span>
-        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-03</b><span class="id">R-04</span>报告导出长图
-      <p>漫画封面式长图：顶部是“连载标题”，内容是成绩 + 总结 + 薄弱点，底部带小程序码。需要字段稳定，所以报告是结构化 JSON。</p></figcaption>
+    <figcaption class="cap"><b>M1-03</b><span class="id">R-04</span>报告导出长图</figcaption>
   </figure>
 
   <!-- ================= 二、我的 ================= -->
   <div class="group">
     <h2 class="group__title">二、「我的」与学习记录 <small>R-02 · R-03</small></h2>
-    <p class="group__note">底部两个 Tab：闯关（输入页）/ 我的。原始需求 6 说的“后台”是用户自己的学习分析页，不是管理员后台。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="home" data-tab="me" data-title="我的">
       <div class="body">
         <div class="row" style="padding:12px">
-          <div class="avatar"><div class="mascot mascot--s" data-mood="idle"></div></div>
+          <div class="avatar"><div class="mascot mascot--xs" data-mood="idle"></div></div>
           <div class="row__main"><div class="row__t" style="font-size:17px">微信用户</div><div class="row__s">静默登录 · 无需注册</div></div>
         </div>
         <div class="kpi"><div><b>12</b><span>累计闯关</span></div><div><b>68</b><span>累计答题</span></div><div><b>72%</b><span>总正确率</span></div></div>
@@ -149,15 +136,10 @@
           <div class="row"><span class="row__ic" style="background:var(--green-l)"><i class="ic" data-icon="chart"></i></span><div class="row__main"><div class="row__t">学习分析</div><div class="row__s">正确率趋势 · 薄弱知识点 TOP5</div></div><i class="ic row__go" data-icon="chevron"></i></div>
           <div class="row"><span class="row__ic" style="background:var(--red-l)"><i class="ic" data-icon="erase"></i></span><div class="row__main"><div class="row__t">错题本</div><div class="row__s">答错自动收录，按主题查看</div></div><span class="tag tag--no">8 道</span></div>
         </div>
-        <div class="hero" style="margin-top:auto">
-          <div class="mascot mascot--s" data-mood="cheer"></div>
-          <div class="bubble bubble--yellow">12 次闯关，档案越来越厚啦</div>
-        </div>
-        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
+        <div class="comic" data-comic="stack" data-labels="TCP 三次握手|学习动机理论|光合作用" style="margin-top:auto"></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-04</b><span class="id">R-02 R-03 R-05</span>「我的」主页
-      <p>三个入口 + 顶部三项累计指标。M0 阶段没有这个 Tab；M1 起出现。换设备 / 清缓存会丢记录（M0 接受，用户体系后置解决）。</p></figcaption>
+    <figcaption class="cap"><b>M1-04</b><span class="id">R-02 R-03 R-05</span>「我的」主页</figcaption>
   </figure>
 
   <figure class="frame">
@@ -175,27 +157,24 @@
         <div class="small muted center" style="margin-top:auto">上滑加载更早的记录 · 点任意一条看完整报告</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-05</b><span class="id">R-02</span>学习记录列表
-      <p>每条 = 主题 / 时间 / 难度 / 题数 / 用时 / 错题数 / 正确率；点开进入完整报告页（同 M0-12）。</p></figcaption>
+    <figcaption class="cap"><b>M1-05</b><span class="id">R-02</span>学习记录列表</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="学习记录">
       <div class="body body--center">
-        <div class="mascot mascot--l" data-mood="shrug" style="margin-top:40px"></div>
-        <div class="h1" style="margin-top:6px">还一张卷子都没有</div>
+        <div class="comic comic--md" data-comic="empty" style="margin-top:10px"></div>
+        <div class="h1" style="margin-top:10px">还<span class="hl-y">一张</span>卷子都没有</div>
         <div class="small muted" style="margin-top:4px">闯第一关，成绩单就会出现在这里</div>
         <span class="btn btn--primary" style="margin-top:auto;margin-bottom:60px">去闯第一关</span>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-06</b><span class="id">R-02</span>学习记录 · 空态
-      <p>空态由角色出场说明下一步，不让用户停在“空白页”。</p></figcaption>
+    <figcaption class="cap"><b>M1-06</b><span class="id">R-02</span>学习记录 · 空态</figcaption>
   </figure>
 
   <!-- ================= 三、分析 ================= -->
   <div class="group">
     <h2 class="group__title">三、学习分析与薄弱点再练 <small>R-03 · R-06</small></h2>
-    <p class="group__note">累计闯关次数、题数、总正确率、正确率趋势、薄弱知识点 TOP5；从薄弱点一键生成新题，复用 M0 的出题链路。</p>
   </div>
 
   <figure class="frame">
@@ -227,11 +206,9 @@
       </div>
       <div class="foot">
         <span class="btn btn--primary btn--block">针对薄弱点再练一套</span>
-        <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-07</b><span class="id">R-03</span>个人学习分析页
-      <p>三项累计指标 + 手绘感折线图 + 红色斜纹条表示薄弱点。数据来自 sessions 的 answers.correct 与 questions.knowledgePoint 聚合，无需新增字段。热力图档案属于 P2（E-09），见画板 04 的 P2-02。</p></figcaption>
+    <figcaption class="cap"><b>M1-07</b><span class="id">R-03</span>个人学习分析页</figcaption>
   </figure>
 
   <figure class="frame">
@@ -256,14 +233,12 @@
         <span class="btn btn--primary btn--block">生成 5 道新题</span>
       </div>
     </div></div>
-    <figcaption class="cap"><b>M1-08</b><span class="id">R-06</span>薄弱点再练 · 确认弹层
-      <p>把 weakPoints 当作 topic 调 M0 的出题接口，随后进入生成中页。变体题、排期复习属于 P1（E-03 / E-04），这里只是“同知识点再来一套”。</p></figcaption>
+    <figcaption class="cap"><b>M1-08</b><span class="id">R-06</span>薄弱点再练 · 确认弹层</figcaption>
   </figure>
 
   <!-- ================= 四、错题本 ================= -->
   <div class="group">
     <h2 class="group__title">四、错题本 <small>R-05</small></h2>
-    <p class="group__note">答错自动收录，按主题查看；它是分析页的数据源，也是 P1 复习排期的前提。</p>
   </div>
 
   <figure class="frame">
@@ -284,8 +259,7 @@
       </div>
       <div class="foot"><span class="btn btn--primary btn--block">再练这些错题的知识点</span></div>
     </div></div>
-    <figcaption class="cap"><b>M1-09</b><span class="id">R-05</span>错题本 · 按主题分组
-      <p>每张错题便签：题干 / 我的答案 / 正确答案 / 知识点。点卡片进入详情；底部一键“再练”走 R-06。</p></figcaption>
+    <figcaption class="cap"><b>M1-09</b><span class="id">R-05</span>错题本 · 按主题分组</figcaption>
   </figure>
 
   <figure class="frame">
@@ -304,13 +278,13 @@
           <p class="small">外部动机由外部诱因引起（奖励、表扬、避免惩罚）；内部动机源于兴趣与求知欲本身。“为了奖励”指向外部诱因，所以是外部动机。容易错在把“直接 / 间接”这组分类套进来。</p>
           <div class="tag tag--no" style="margin-top:6px">知识点 · 学习动机分类</div></div></div>
       </div>
-      <div class="foot"><span class="btn btn--primary btn--block">针对这个知识点再练</span><div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>
+      <div class="foot"><span class="btn btn--primary btn--block">针对这个知识点再练</span></div>
     </div></div>
-    <figcaption class="cap"><b>M1-10</b><span class="id">R-05 R-06</span>错题详情
-      <p>沿用答题页的“错题锁定态”视觉，补上当时的选择与解析；答错时间、累计错几次来自作答记录。</p></figcaption>
+    <figcaption class="cap"><b>M1-10</b><span class="id">R-05 R-06</span>错题详情</figcaption>
   </figure>
 
 </main>
 <script src="proto.js"></script>
 </body>
 </html>
+

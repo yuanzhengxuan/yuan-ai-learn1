@@ -3,35 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P1/P2 商业化与运营 · 高保真原型 | AI 知识闯关学习小程序</title>
+<title>P1/P2 商业化与运营 · 原型 | AI 知识闯关学习小程序</title>
 <link rel="stylesheet" href="proto.css">
 </head>
 <body>
 <header class="docbar">
-  <span class="docbar__brand">AI 知识闯关 · 漫画风原型</span>
+  <span class="docbar__brand">AI 知识闯关 · 原型</span>
   <nav>
-    <a href="00-设计风格.html">设计风格</a>
     <a href="01-核心流程-M0.html">M0 核心闭环</a>
     <a href="02-学习闭环-M1.html">M1 学习闭环</a>
     <a href="03-多源输入-M2.html">M2 多源输入</a>
     <a class="is-here" href="04-商业化与运营-P1P2.html">P1/P2 商业化与运营</a>
     <a href="05-可点击演示.html">可点击演示</a>
   </nav>
-  <span class="docbar__ver">v0.6 高保真 · 风格已确认</span>
+  <span class="docbar__ver">v0.7</span>
 </header>
 
-<section class="dochead">
-  <h1>P1 / P2 商业化与运营 · 高保真原型</h1>
-  <p>P1：免费额度与付费墙、订阅货架、错题 1/3/7 天复习与变体题、邀请奖励。P2：激励视频、掌握度热力图、限定题型 AI 配图、题目举报。对应需求 E-01 ～ E-10 的 C 端部分；管理端、教师版、企业版本轮不画（已确认）。价格与额度均取自需求文档。</p>
-  <div class="meta"><span class="tag">共 14 屏</span><span class="tag tag--vip">P1：M2 完成后启动</span><span class="tag tag--warn">P2：增长与运营</span><span class="tag tag--ok">角色：鸭梨 / 橡皮</span></div>
-</section>
 
 <main class="board">
 
   <!-- ================= 一、额度与付费 ================= -->
   <div class="group">
     <h2 class="group__title">一、免费额度与付费墙 <small>E-01 E-02 E-06</small></h2>
-    <p class="group__note">免费档：每日 3 组。付费买的是“次数 + 复习 + 档案”，解析永远完整免费。价格：月卡 19.9 / 季卡 49 / 年卡 118（主推）/ 题包 9.9 元 30 组。</p>
   </div>
 
   <figure class="frame">
@@ -39,7 +32,7 @@
       <div class="body">
         <div class="hero">
           <div class="mascot mascot--s" data-mood="idle"></div>
-          <div class="bubble">今天想学点啥？</div>
+          <div class="bubble">今天想学<span class="hl-y">点啥</span>？<br><span class="small muted" style="font-weight:600">写一句话，我来出题</span></div>
         </div>
         <div class="ruled ruled--sm"><div>教师资格证 · 学习动机理论</div><div class="ruled__count">13 / 500</div></div>
         <div class="fieldrow"><span class="lbl">难度</span><div class="seg"><span class="chip chip--easy">基础</span><span class="chip chip--mid chip--on">中等</span><span class="chip chip--hard">进阶</span></div></div>
@@ -47,32 +40,30 @@
         <div class="rowline small" style="margin-top:auto"><span class="muted">今日免费额度</span><span><span class="tag tag--no">0 / 3 组</span></span></div>
         <div class="stack stack--6">
           <span class="btn btn--primary btn--block">开始闯关</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
       <div class="mask"></div>
       <div class="sheet">
         <div class="sheet__grab"></div><span class="sheet__x"><i class="ic" data-icon="close"></i></span>
         <div class="mascot mascot--s" data-cast="li" data-mood="press" style="align-self:center"></div>
-        <div class="h2 center">今天的 3 组免费额度用完啦</div>
+        <div class="h2 center">今天的 3 组免费额度<span class="hl-r">用完啦</span></div>
         <div class="hd hd--flat hd--tight">
           <div class="rowline"><span class="small b">今日免费额度</span><span class="small muted">明日 0 点恢复</span></div>
           <div class="panels" style="margin-top:6px"><i class="used"></i><i class="used"></i><i class="used"></i></div>
           <p class="tiny muted" style="margin-top:4px">已完成 3 / 3 组 · 每组最多 10 题</p>
         </div>
-        <span class="btn btn--yellow btn--block">开通会员，不限次数</span>
-        <div class="grid2"><span class="btn btn--sm" style="background:var(--purple-l)">邀请好友 +1 组</span><span class="btn btn--sm" style="background:var(--green-l)">看广告换 1 组</span></div>
+        <span class="btn btn--yellow btn--block"><i class="ic" data-icon="crown"></i>开通会员，不限次数</span>
+        <div class="grid2"><span class="btn btn--sm" style="background:var(--purple-l)"><i class="ic" data-icon="gift"></i>邀请好友 +1 组</span><span class="btn btn--sm" style="background:var(--green-l)"><i class="ic" data-icon="ad"></i>看广告换 1 组</span></div>
         <div class="center small muted" style="text-decoration:underline">今天先到这儿</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-01</b><span class="id">E-01 E-05 E-08</span>额度用尽 · 付费墙
-      <p>点「开始闯关」时由 quota 拦截器弹出，不在用户写完一句话之前打断。给三条路：付费 / 邀请 / 看广告，最后保留“离开”的出口。</p></figcaption>
+    <figcaption class="cap"><b>P1-01</b><span class="id">E-01 E-05 E-08</span>额度用尽 · 付费墙</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="开通会员">
       <div class="body">
-        <div class="hd hd--purple-l hd--tight"><div class="rowline"><span class="h3">会员 = 次数 + 复习 + 档案</span><span class="tag tag--vip">VIP</span></div>
+        <div class="hd hd--purple-l hd--tight"><div class="rowline"><span class="h3">会员 = 次数 + 复习 + 档案</span><span class="tag tag--vip"><i class="ic" data-icon="crown"></i>VIP</span></div>
           <p class="small" style="margin-top:4px">不限出题次数 · 错题 1/3/7 天复习 · 完整学习档案</p></div>
         <div class="grid2">
           <div class="price"><div class="price__nm">月卡</div><div class="price__v">¥19.9</div><div class="price__s">≈ ¥0.66 / 天</div></div>
@@ -87,11 +78,9 @@
       </div>
       <div class="foot">
         <span class="btn btn--danger btn--block">微信支付 ¥118 开通年卡</span>
-        <div class="tiny muted center">iOS 端暂只展示货架，支付能力评估中（E-06）</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-02</b><span class="id">E-02 E-06</span>订阅货架
-      <p>四档价格照搬需求文档；年卡做成最显眼的“主推”。iOS 不显示可支付的按钮，只展示货架。</p></figcaption>
+    <figcaption class="cap"><b>P1-02</b><span class="id">E-02 E-06</span>订阅货架 · iOS 端暂只展示货架，支付能力评估中</figcaption>
   </figure>
 
   <figure class="frame">
@@ -108,17 +97,17 @@
         <div class="rowline" style="margin-top:4px"><span>AI 知识闯关 · 年卡</span><span class="price__v" style="font-size:26px">¥118.00</span></div>
         <div class="rowline"><span class="small muted">支付方式</span><span class="b small">零钱 ›</span></div>
         <span class="btn btn--green btn--block">确认支付</span>
-        <div class="tiny muted center">支付成功后权益立即生效</div>
+        <div class="tiny muted center" style="display:inline-flex;align-items:center;gap:4px"><i class="ic ic--s" data-icon="shield"></i>微信支付安全保障 · 支付成功后权益立即生效</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-03</b><span class="id">E-02</span>支付确认
-      <p>示意微信支付半屏。需要个体户 / 企业主体 + 微信认证 + 类目审核，个人主体开不了微信支付。</p></figcaption>
+    <figcaption class="cap"><b>P1-03</b><span class="id">E-02</span>支付确认</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="none" data-title="开通成功">
       <div class="body body--center">
-        <div class="mascot mascot--l" data-cast="li" data-mood="relief" style="margin-top:70px"></div>
+        <div class="sfx sfx--green" style="margin-top:52px">搞定！</div>
+        <div class="mascot mascot--l" data-cast="li" data-mood="relief"></div>
         <div class="hd hd--green-l" style="width:100%">
           <div class="h2 center">年卡开通成功</div>
           <p class="center small" style="margin-top:4px">有效期至 2027-12-27 · 权益已生效</p>
@@ -130,8 +119,7 @@
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-04</b><span class="id">E-02 E-03</span>支付成功
-      <p>支付回调写入 entitlements 后展示；下一步直接导向“复习计划”，把新付费用户接到续费引擎上。</p></figcaption>
+    <figcaption class="cap"><b>P1-04</b><span class="id">E-02 E-03</span>支付成功</figcaption>
   </figure>
 
   <figure class="frame">
@@ -150,20 +138,18 @@
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-05</b><span class="id">E-01 E-02 E-05 E-08</span>额度中心
-      <p>额度、题包、会员、邀请、广告五个入口集中在一页；从「我的」进入。扣减顺序建议：免费额度 → 题包 → 会员（待确认）。</p></figcaption>
+    <figcaption class="cap"><b>P1-05</b><span class="id">E-01 E-02 E-05 E-08</span>额度中心</figcaption>
   </figure>
 
   <!-- ================= 二、复习排期 ================= -->
   <div class="group">
     <h2 class="group__title">二、错题复习排期与变体题 <small>E-03 E-04</small></h2>
-    <p class="group__note">答错 / 标记不确定 → 自动收录 → 1 / 3 / 7 天到期复现 → 变体题连续答对 2 次 → 已掌握；答错则重排。这是“续费”而不是“用过就走”的根本区别。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="错题复习">
       <div class="body">
-        <div class="hd hd--yellow hd--tight rowline"><div><div class="h2">今天有 4 道到期</div><div class="small">变体题连续答对 2 次才算掌握</div></div><span class="mascot mascot--xs" data-cast="li" data-mood="press"></span></div>
+        <div class="hd hd--yellow hd--tight rowline"><div><div class="h2">今天有 <span class="hl-r">4 道到期</span></div><div class="small">变体题连续答对 2 次才算掌握</div></div><span class="mascot mascot--xs" data-cast="li" data-mood="press"></span></div>
         <div class="hd hd--tight">
           <div class="rowline"><span class="h3">复习节奏</span><span class="small muted">1 / 3 / 7 天</span></div>
           <div class="steps" style="margin-top:8px">
@@ -176,10 +162,9 @@
         <div class="hd hd--flat hd--tight"><div class="rowline"><span class="small b">握手状态迁移</span><span class="tag tag--no">错 1 次</span></div><p class="tiny muted" style="margin-top:3px">第二次握手后，服务端所处的状态是？</p></div>
         <div class="hd hd--flat hd--tight"><div class="rowline"><span class="small b">审计证据</span><span class="tag tag--no">错 3 次</span></div><p class="tiny muted" style="margin-top:3px">下列审计证据中，证明力最强的是？</p></div>
       </div>
-      <div class="foot"><span class="btn btn--primary btn--block">开始复习 · 4 道变体题</span><div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div></div>
+      <div class="foot"><span class="btn btn--primary btn--block">开始复习 · 4 道变体题</span></div>
     </div></div>
-    <figcaption class="cap"><b>P1-06</b><span class="id">E-03</span>今日待复习
-      <p>时间线把 1 / 3 / 7 天的节奏画出来，让用户看懂“错题会回来”。依赖 R-05 错题本与知识点标签。</p></figcaption>
+    <figcaption class="cap"><b>P1-06</b><span class="id">E-03</span>今日待复习</figcaption>
   </figure>
 
   <figure class="frame">
@@ -206,8 +191,7 @@
         <div class="mt-auto"><span class="btn btn--primary btn--block">下一题</span></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-07</b><span class="id">E-04</span>复习作答 · 变体题答对
-      <p>原题考“奖励 → 外部动机”，变体反过来问“兴趣 → 内部动机”。顶部标注“换了问法”，进度显示连续答对次数。</p></figcaption>
+    <figcaption class="cap"><b>P1-07</b><span class="id">E-04</span>复习作答 · 变体题答对</figcaption>
   </figure>
 
   <figure class="frame">
@@ -235,8 +219,7 @@
         <div class="mt-auto"><span class="btn btn--primary btn--block">下一题</span></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-08</b><span class="id">E-03 E-04</span>复习作答 · 答错重排
-      <p>答错后连续答对计数清零，排期重排到 3 天 / 7 天；文案如实告知“什么时候再来”。</p></figcaption>
+    <figcaption class="cap"><b>P1-08</b><span class="id">E-03 E-04</span>复习作答 · 答错重排</figcaption>
   </figure>
 
   <figure class="frame">
@@ -256,18 +239,15 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P1-09</b><span class="id">E-04</span>变体生成失败 · 退回原题
-      <p>需求规定：变体生成失败则退回原题并说明原因。橙色横幅如实告知，不假装是变体题。</p></figcaption>
+    <figcaption class="cap"><b>P1-09</b><span class="id">E-04</span>变体生成失败 · 退回原题</figcaption>
   </figure>
 
   <!-- ================= 三、邀请 ================= -->
   <div class="group">
     <h2 class="group__title">三、邀请奖励 <small>E-05</small></h2>
-    <p class="group__note">双方各得额度，把获客成本让给用户；难点在防刷。</p>
   </div>
 
   <figure class="frame">
@@ -275,7 +255,7 @@
       <div class="body">
         <div class="hd hd--tape" style="margin-top:14px;text-align:center">
           <div class="mascot mascot--m" data-mood="cheer" style="margin-top:-4px"></div>
-          <div class="h2">拉个搭子一起学</div>
+          <div class="h2">拉个<span class="hl-y">搭子</span>一起学</div>
           <p class="small">好友和你各得 <b>1 组</b> 额度</p>
         </div>
         <div class="hd hd--tight">
@@ -288,38 +268,34 @@
         </div>
         <div class="note note--flat tiny muted" style="margin-top:auto">奖励在好友完成首次闯关后发放；同一设备或异常注册不计入。</div>
       </div>
-      <div class="foot"><span class="btn btn--primary btn--block">生成我的邀请卡</span></div>
+      <div class="foot"><span class="btn btn--primary btn--block"><i class="ic" data-icon="gift"></i>生成我的邀请卡</span></div>
     </div></div>
-    <figcaption class="cap"><b>P1-10</b><span class="id">E-05</span>邀请好友
-      <p>邀请卡复用 M1 的分享卡片样式。“各得 1 组”和每月上限文档未给具体值，列为待确认。</p></figcaption>
+    <figcaption class="cap"><b>P1-10</b><span class="id">E-05</span>邀请好友</figcaption>
   </figure>
 
   <!-- ================= 四、P2 ================= -->
   <div class="group">
     <h2 class="group__title">四、增长与运营 <small>E-07 ~ E-10</small></h2>
-    <p class="group__note">只做激励视频，不做开屏与插屏；配图只给限定题型，先算清毛利；热力图档案服务续费与传播。</p>
   </div>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="看广告换额度">
       <div class="body">
-        <div class="hd hd--ink" style="padding:0;overflow:hidden;height:270px;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,#2b2925 0 14px,#35322d 14px 28px)">
+        <div class="hd hd--ink" style="padding:0;overflow:hidden;height:318px;display:grid;place-items:center;background:repeating-linear-gradient(-45deg,#2b2925 0 14px,#35322d 14px 28px)">
           <div class="center" style="color:#fff"><div class="h2">激励视频</div><div class="small" style="opacity:.7">由微信广告组件播放</div></div>
         </div>
         <div class="hd hd--yellow hd--tight rowline"><div><div class="b">看完得 1 组额度</div><div class="small">每组最多 10 题</div></div><span class="mascot mascot--xs" data-cast="li" data-mood="relief"></span></div>
-        <div class="small muted">只做“看广告换题”，不做开屏与插屏广告（范围红线）。每天可看的次数上限待定。</div>
       </div>
       <div class="foot"><span class="btn btn--yellow btn--block">看视频，领 1 组</span><div class="tiny muted center">中途关闭不发放奖励</div></div>
     </div></div>
-    <figcaption class="cap"><b>P2-01</b><span class="id">E-08</span>激励视频换额度
-      <p>只服务免费用户的成本回收。播放前把“能得到什么”说清楚，播放后立刻发放并回到输入页。</p></figcaption>
+    <figcaption class="cap"><b>P2-01</b><span class="id">E-08</span>激励视频换额度</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="学习档案">
       <div class="body">
         <div class="hd hd--tight">
-          <div class="rowline"><span class="h3">知识掌握度热力图</span><span class="small muted">主题 × 最近 6 次闯关</span></div>
+          <div class="rowline"><span class="h3"><i class="ic" data-icon="heat"></i>知识掌握度热力图</span><span class="small muted">主题 × 最近 6 次闯关</span></div>
           <div class="heat" style="margin-top:8px">
             <span></span><span class="lh center">#3</span><span class="lh center">#4</span><span class="lh center">#5</span><span class="lh center">#6</span><span class="lh center">#7</span><span class="lh center">#8</span>
             <span>TCP 三次握手</span><i class="w1"></i><i></i><i></i><i></i><i class="w2"></i><i class="m1"></i>
@@ -341,14 +317,13 @@
         <div class="rowline" style="margin-top:auto"><span class="btn btn--sm">分享我的档案</span><span class="small muted">档案越厚，越舍不得走</span></div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P2-02</b><span class="id">E-09</span>复盘档案 · 掌握度热力图
-      <p>一行一个主题，一列一次闯关，颜色是该次正确率；空白 = 没练过。下方直接给出 3 个复习建议，把“档案”变成“下一步练什么”。</p></figcaption>
+    <figcaption class="cap"><b>P2-02</b><span class="id">E-09</span>复盘档案 · 掌握度热力图</figcaption>
   </figure>
 
   <figure class="frame">
     <div class="phone"><div class="screen" data-nav="sub" data-title="闯关答题">
       <div class="body">
-        <div class="banner banner--info"><span class="banner__ic"><i class="ic" data-icon="star"></i></span><span>AI 配图 · 仅限具象概念 / 单词 / 流程示意类题型</span></div>
+        <div class="banner banner--info"><span class="banner__ic"><i class="ic" data-icon="image"></i></span><span>AI 配图 · 仅限具象概念 / 单词 / 流程示意类题型</span></div>
         <div class="quiztop">
           <div class="rowline"><span class="b">第 3 / 5 题</span><span class="timer">00:18</span></div>
           <div class="panels"><i class="ok"></i><i class="ok"></i><i class="cur"></i><i></i><i></i></div>
@@ -366,12 +341,10 @@
         </div>
         <div class="mt-auto stack stack--6">
           <span class="btn btn--block btn--disabled">选一个答案</span>
-          <div class="disclaimer"><b>AI</b>内容由 AI 生成，仅供学习参考 · 配图由 AI 生成</div>
         </div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P2-03</b><span class="id">E-10</span>限定题型 · AI 配图
-      <p>只对“天然适合图像编码”的题触发生图，且只对付费用户开放。配图随报告保存成视觉化知识卡片。画板里的配图是手绘 SVG 占位。</p></figcaption>
+    <figcaption class="cap"><b>P2-03</b><span class="id">E-10</span>限定题型 · AI 配图</figcaption>
   </figure>
 
   <figure class="frame">
@@ -403,11 +376,11 @@
         <div class="tiny muted center">举报会进入管理端待处理队列，不影响你继续答题</div>
       </div>
     </div></div>
-    <figcaption class="cap"><b>P2-04</b><span class="id">E-07</span>题目举报（用户侧）
-      <p>管理端“举报处理”的前置入口：答错解析卡里的「题目有问题？」，由纠错角色「橡皮」接住。三类原因 + 选填说明，提交后不打断答题。管理端本身是桌面网页，本轮不画。</p></figcaption>
+    <figcaption class="cap"><b>P2-04</b><span class="id">E-07</span>题目举报（用户侧）</figcaption>
   </figure>
 
 
 </main>
 <script src="proto.js"></script>
 </body>
+
