@@ -80,10 +80,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 }
 
 export async function login(): Promise<LoginData> {
-  const { code } = await Taro.login()
+  // H5 预览环境没有微信登录能力，直接用 dev code；小程序端走 Taro.login()
+  let code = 'dev-code'
+  if (Taro.getEnv() !== Taro.ENV_TYPE.WEB) {
+    const res = await Taro.login()
+    code = res.code || 'dev-code'
+  }
   const data = await rawRequest<LoginData>('/auth/wx-login', {
     method: 'POST',
-    data: { code: code || 'dev-code' },
+    data: { code },
     auth: false
   })
   setToken(data.token)
