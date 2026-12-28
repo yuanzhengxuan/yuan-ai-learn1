@@ -638,4 +638,61 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
   font-weight: 800;
 }
 .banner__txt { flex: 1; }
+
+/* ---------- 列表行 / 头像（我的页） ---------- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--shadow-xs);
+}
+.row__ic {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow-l);
+}
+.row__ic-img {
+  width: 20px;
+  height: 20px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.row__main { flex: 1; min-width: 0; }
+.row__t { font-size: 15px; font-weight: 800; line-height: 1.35; }
+.row__s { font-size: 12px; color: var(--ink-3); }
+.row__go {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: var(--shadow-xs);
+}
 .report-body { display: flex; flex-direction: column; gap: 12px; }
+
+/* H5：原生 tabBar 为 fixed 浮层（50px），由 app.ts 给 body 加 env-web，tab 页用 --tabbar-h 避让 */
+body.env-web {
+  --tabbar-h: 50px;
+}

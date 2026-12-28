@@ -3,8 +3,29 @@ export default defineAppConfig({
     'pages/index/index',
     'pages/generating/index',
     'pages/quiz/index',
-    'pages/report/index'
+    'pages/report/index',
+    'pages/mine/index'
   ],
+  tabBar: {
+    color: '#8A8376',
+    selectedColor: '#23211D',
+    backgroundColor: '#FFFFFF',
+    borderStyle: 'black',
+    list: [
+      {
+        pagePath: 'pages/index/index',
+        text: '闯关',
+        iconPath: 'assets/tab/flag.png',
+        selectedIconPath: 'assets/tab/flag-on.png'
+      },
+      {
+        pagePath: 'pages/mine/index',
+        text: '我的',
+        iconPath: 'assets/tab/user.png',
+        selectedIconPath: 'assets/tab/user-on.png'
+      }
+    ]
+  },
   window: {
     backgroundTextStyle: 'dark',
     backgroundColor: '#FFF8E7',
