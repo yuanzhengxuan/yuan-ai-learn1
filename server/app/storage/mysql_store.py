@@ -634,3 +634,134 @@ class MySqlStore:
             )
             rows = (await db.execute(stmt)).all()
             return [{"knowledgePoint": r.knowledge_point, "wrongCount": int(r.cnt)} for r in rows]
+
+    # ---------- 错题本 ----------
+    async def get_wrong_items(self, openid: str) -> dict:
+        async with self.sessionmaker() as db:
+            stmt = (
+                select(
+                    AnswerModel.session_id,
+                    AnswerModel.question_id,
+                    AnswerModel.selected_key,
+                    AnswerModel.answered_at,
+                    QuestionModel.stem,
+                    QuestionModel.options,
+                    QuestionModel.answer_key,
+                    QuestionModel.knowledge_point,
+                    SessionModel.topic,
+                )
+                .select_from(AnswerModel)
+                .join(
+                    QuestionModel,
+                    and_(
+                        AnswerModel.session_id == QuestionModel.session_id,
+                        AnswerModel.question_id == QuestionModel.question_id,
+                    ),
+                )
+                .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                .join(User, User.user_id == SessionModel.user_id)
+                .where(User.openid == openid, AnswerModel.correct.is_(False))
+                .order_by(AnswerModel.answered_at.desc(), AnswerModel.id.desc())
+            )
+            rows = (await db.execute(stmt)).all()
+            agg: dict[str, dict] = {}
+            order: list[str] = []
+            for r in rows:
+                key = (r.stem or "").strip()
+                if key not in agg:
+                    correct_text = next((o.get("text", "") for o in r.options if o.get("key") == r.answer_key), "")
+                    agg[key] = {
+                        "sessionId": r.session_id,
+                        "questionId": r.question_id,
+                        "stem": r.stem,
+                        "selectedKey": r.selected_key,
+                        "correctKey": r.answer_key,
+                        "correctText": correct_text,
+                        "knowledgePoint": r.knowledge_point,
+                        "wrongCount": 0,
+                        "answeredAt": _iso_z(_aware(r.answered_at)),
+                        "_topic": r.topic,
+                    }
+                    order.append(key)
+                agg[key]["wrongCount"] += 1
+            groups: dict[str, dict] = {}
+            group_order: list[str] = []
+            for key in order:
+                item = agg[key]
+                topic = item.pop("_topic")
+                if topic not in groups:
+                    groups[topic] = {"topic": topic, "count": 0, "items": []}
+                    group_order.append(topic)
+                groups[topic]["items"].append(item)
+                groups[topic]["count"] += 1
+            return {
+                "totalWrong": len(order),
+                "topicCount": len(group_order),
+                "groups": [groups[t] for t in group_order],
+            }
+
+    async def get_wrong_detail(self, openid: str, session_id: str, question_id: str) -> dict | None:
+        async with self.sessionmaker() as db:
+            q_join = and_(
+                AnswerModel.session_id == QuestionModel.session_id,
+                AnswerModel.question_id == QuestionModel.question_id,
+            )
+            row = (
+                await db.execute(
+                    select(
+                        AnswerModel.selected_key,
+                        AnswerModel.answered_at,
+                        QuestionModel.stem,
+                        QuestionModel.options,
+                        QuestionModel.answer_key,
+                        QuestionModel.explanation,
+                        QuestionModel.knowledge_point,
+                        QuestionModel.type,
+                        SessionModel.topic,
+                    )
+                    .select_from(AnswerModel)
+                    .join(QuestionModel, q_join)
+                    .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                    .join(User, User.user_id == SessionModel.user_id)
+                    .where(
+                        User.openid == openid,
+                        AnswerModel.session_id == session_id,
+                        AnswerModel.question_id == question_id,
+                        AnswerModel.correct.is_(False),
+                    )
+                )
+            ).first()
+            if row is None:
+                return None
+            wrong_count = int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(AnswerModel)
+                        .join(QuestionModel, q_join)
+                        .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                        .join(User, User.user_id == SessionModel.user_id)
+                        .where(
+                            User.openid == openid,
+                            AnswerModel.correct.is_(False),
+                            QuestionModel.stem == row.stem,
+                        )
+                    )
+                ).scalar()
+                or 0
+            )
+            return {
+                "sessionId": session_id,
+                "questionId": question_id,
+                "topic": row.topic,
+                "type": row.type,
+                "stem": row.stem,
+                "options": row.options,
+                "selectedKey": row.selected_key,
+                "correctKey": row.answer_key,
+                "correct": False,
+                "explanation": row.explanation,
+                "knowledgePoint": row.knowledge_point,
+                "wrongCount": wrong_count,
+                "answeredAt": _iso_z(_aware(row.answered_at)),
+            }

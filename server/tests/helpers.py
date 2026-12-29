@@ -60,6 +60,7 @@ def make_reported_session(
     correct_count: int = 4,
     duration_ms: int = 60000,
     wrong_kps: tuple[str, ...] = (),
+    stem_prefix: str = "",
 ) -> Session:
     """构造一个已生成报告的会话（用于列表/统计/错题测试）。"""
     questions: list[Question] = []
@@ -76,7 +77,7 @@ def make_reported_session(
                 id=qid,
                 index=i,
                 type="single",
-                stem=f"第 {i + 1} 道独立完整的题干内容？",
+                stem=f"{stem_prefix}第 {i + 1} 道独立完整的题干内容？",
                 options=[
                     Option(key="A", text=f"选项甲{i + 1}"),
                     Option(key="B", text=f"选项乙{i + 1}"),
