@@ -1,0 +1,66 @@
+"""pytest 全局夹具：MySQL 测试库（Alembic 迁移 + 每测试清表）。"""
+
+import asyncio
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from app.config import get_settings
+
+SERVER_DIR = Path(__file__).resolve().parent.parent
+
+
+def _run_alembic_upgrade(url: str) -> None:
+    env = os.environ.copy()
+    env["ALEMBIC_DATABASE_URL"] = url
+    r = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=str(SERVER_DIR),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(f"alembic upgrade head failed:\n{r.stdout}\n{r.stderr}")
+
+
+@pytest.fixture(scope="session")
+def test_db_url() -> str:
+    url = get_settings().TEST_DATABASE_URL
+    if not url:
+        raise RuntimeError("TEST_DATABASE_URL 未配置（请在 server/.env 配置测试库连接串）")
+    _run_alembic_upgrade(url)
+    return url
+
+
+@pytest.fixture(autouse=True)
+def clean_db(test_db_url):
+    """每个测试前清空业务表（保留 alembic_version）。"""
+    tables = [
+        "share_snapshots",
+        "reports",
+        "answers",
+        "questions",
+        "ai_call_logs",
+        "sessions",
+        "users",
+    ]
+
+    async def truncate():
+        engine = create_async_engine(test_db_url)
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+                for t in tables:
+                    await conn.execute(text(f"TRUNCATE TABLE {t}"))
+                await conn.execute(text("SET FOREIGN_KEY_CHECKS=1"))
+        finally:
+            await engine.dispose()
+
+    asyncio.run(truncate())
+    yield

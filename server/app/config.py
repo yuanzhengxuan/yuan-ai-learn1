@@ -32,8 +32,19 @@ class Settings(BaseSettings):
     # 兜底登录（仅 dev）：AppID 未就绪时跑通业务
     DEV_FAKE_OPENID: str = "dev-fake-openid"
 
-    # 存储
+    # 存储（M0 迁移脚本读取旧 JSON 时使用）
     DATA_DIR: str = "data"
+
+    # 数据库（MySQL 8；SQLAlchemy 异步）
+    DATABASE_URL: str = ""
+    TEST_DATABASE_URL: str = ""
+    DB_POOL_SIZE: int = 10
+    DB_MAX_OVERFLOW: int = 20
+    DB_POOL_RECYCLE: int = 1800
+
+    # 每日 3 组额度
+    DAILY_GROUP_LIMIT: int = 3
+    GENERATING_STALE_SECONDS: int = 300
 
 
 @lru_cache
