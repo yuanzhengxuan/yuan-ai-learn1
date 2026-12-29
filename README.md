@@ -35,11 +35,27 @@ npm run dev:weapp      # 或 npm run build:weapp
 
 浏览器快速预览（H5）：`npm run dev:h5`，打开 `http://localhost:10086`（需后端已启动）。
 
-### 3. 测试
+### 3. 数据库（MySQL）
+
+用户系统起后端使用 MySQL 8（本机开发实例）：
+
+```powershell
+# 启动本机 MySQL（用户目录数据目录，无需管理员权限）
+powershell -File server\scripts\start_mysql_dev.ps1
+# 迁移建表（开发库；测试库由 pytest fixture 自动执行）
+cd server
+.venv\Scripts\python.exe -m alembic upgrade head
+# 旧 JSON 数据迁移（M0 遗留，幂等，可先 --dry-run 预检）
+.venv\Scripts\python.exe scripts\migrate_json_to_mysql.py
+```
+
+`server/.env` 需配置 `DATABASE_URL`（开发库）与 `TEST_DATABASE_URL`（测试库）。
+
+### 4. 测试
 
 ```powershell
 cd server
-.venv\Scripts\python.exe -m pytest      # 单元 + 集成（mock LLM）
+.venv\Scripts\python.exe -m pytest      # 单元 + 集成（MySQL 测试库 + mock LLM）
 .venv\Scripts\ruff.exe check .
 ```
 
