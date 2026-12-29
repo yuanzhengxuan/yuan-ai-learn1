@@ -11,6 +11,8 @@ export interface DraftConfig {
   topic: string
   difficulty: Difficulty
   count: 5 | 10
+  source?: 'topic' | 'weak_points'
+  knowledgePoints?: string[]
 }
 
 export function getToken(): string {

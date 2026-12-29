@@ -5,10 +5,16 @@ import { useEffect, useRef, useState } from 'react'
 import Mascot from '../../components/Mascot'
 import { ApiError, login, startQuiz } from '../../services/api'
 import type { Difficulty } from '../../types/api'
-import { getDraft, getDraftConfig, getToken, setSessionId, type DraftConfig } from '../../utils/storage'
+import {
+  getDraft,
+  getDraftConfig,
+  getToken,
+  setSessionId,
+  type DraftConfig
+} from '../../utils/storage'
 import './index.scss'
 
-type State = 'loading' | 'error' | 'login_error'
+type State = 'loading' | 'error' | 'login_error' | 'quota'
 
 const DIFF_LABELS: Record<Difficulty, string> = { easy: '基础', medium: '中等', hard: '进阶' }
 
@@ -44,13 +50,19 @@ export default function Generating() {
         requestId: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
         topic: cfg.topic,
         difficulty: cfg.difficulty,
-        count: cfg.count
+        count: cfg.count,
+        ...(cfg.source === 'weak_points'
+          ? { source: 'weak_points' as const, knowledgePoints: cfg.knowledgePoints || [] }
+          : {})
       })
       setSessionId(data.sessionId)
       Taro.redirectTo({ url: '/pages/quiz/index' })
     } catch (e) {
       if (e instanceof ApiError && e.code === 'LOGIN_FAILED') {
         setState('login_error')
+      } else if (e instanceof ApiError && e.code === 'QUOTA_EXCEEDED') {
+        setErrMsg(e.message || '今日 3 组额度已用完，明天再来')
+        setState('quota')
       } else {
         setErrMsg((e as Error).message || '生成超时了（等了 45 秒）')
         setState('error')
@@ -83,6 +95,32 @@ export default function Generating() {
             </Button>
             <Button className="btn btn--ghost btn--block" onClick={() => Taro.navigateBack()}>
               先返回
+            </Button>
+          </View>
+        </View>
+      </View>
+    )
+  }
+
+  if (state === 'quota') {
+    return (
+      <View className="gen-page">
+        <View className="gen-body gen-body--center">
+          <Text className="sfx gen-sfx">叮！</Text>
+          <Mascot cast="li" mood="press" size="l" />
+          <View className="hd hd--yellow gen-card">
+            <View className="h2 center">
+              今日额度<Text className="hl-r">用完啦</Text>
+            </View>
+            <Text className="center small gen-sub">{errMsg || '今日 3 组额度已用完，明天再来'}</Text>
+            <Text className="center tiny muted gen-sub">每天 0 点恢复 3 组 · 已生成的记录都还在</Text>
+          </View>
+          <View className="stack stack--6 gen-foot">
+            <Button className="btn btn--primary btn--block" onClick={() => Taro.switchTab({ url: '/pages/mine/index' })}>
+              看看我的学习档案
+            </Button>
+            <Button className="btn btn--ghost btn--block" onClick={() => Taro.switchTab({ url: '/pages/index/index' })}>
+              回首页
             </Button>
           </View>
         </View>

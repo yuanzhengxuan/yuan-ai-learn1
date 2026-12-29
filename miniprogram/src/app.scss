@@ -691,6 +691,109 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
   box-shadow: var(--shadow-xs);
 }
 .report-body { display: flex; flex-direction: column; gap: 12px; }
+.report-body--pad { padding: 12px 16px 20px; }
+
+/* ---------- M1：分享面板 / 学习分析图表 / 错题本条形 ---------- */
+.share-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.share-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(35, 33, 29, .45);
+}
+.share-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 24px;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+}
+.sheet__grab {
+  align-self: center;
+  width: 56px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(35, 33, 29, .22);
+}
+.card-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: var(--shadow-xs);
+}
+.card-mini .t { font-size: 14px; font-weight: 800; line-height: 1.45; }
+.card-mini .cover {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  font: 800 22px/1 var(--font-sys);
+}
+.card-mini .s { font-size: 12px; color: var(--ink-3); }
+
+.chart {
+  width: 100%;
+  height: 128px;
+  margin-top: 8px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.bar__lbl {
+  flex: none;
+  width: 96px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+.bar__tr {
+  flex: 1;
+  height: 14px;
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar__f {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.bar__n {
+  flex: none;
+  min-width: 20px;
+  text-align: right;
+  font-weight: 800;
+}
+
+.mine-comic {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
 /* H5：原生 tabBar 为 fixed 浮层（50px），由 app.ts 给 body 加 env-web，tab 页用 --tabbar-h 避让 */
 body.env-web {

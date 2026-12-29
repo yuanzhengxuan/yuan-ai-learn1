@@ -1,0 +1,30 @@
+.rec-page {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.rec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100vh;
+  padding: 14px 16px 20px;
+}
+
+.rec-center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rec-empty-btn {
+  margin-top: 16px;
+  min-width: 200px;
+}
+
+.rec-row .row__r {
+  flex: none;
+}

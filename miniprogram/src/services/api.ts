@@ -4,10 +4,16 @@ import type {
   AnswerData,
   ApiEnvelope,
   LoginData,
+  MeData,
+  RecordListData,
   ReportData,
   SessionData,
+  ShareData,
   StartQuizData,
-  StartQuizRequest
+  StartQuizRequest,
+  StatsData,
+  WrongDetailData,
+  WrongListData
 } from '../types/api'
 import { getToken, setToken } from '../utils/storage'
 
@@ -112,4 +118,33 @@ export function getReport(sessionId: string): Promise<ReportData> {
 
 export function getSession(sessionId: string): Promise<SessionData> {
   return request<SessionData>(`/sessions/${sessionId}`)
+}
+
+export function getMe(): Promise<MeData> {
+  return request<MeData>('/users/me')
+}
+
+export function getStats(): Promise<StatsData> {
+  return request<StatsData>('/users/me/stats')
+}
+
+export function listSessions(limit = 20, cursor?: string): Promise<RecordListData> {
+  const q = cursor ? `?limit=${limit}&cursor=${encodeURIComponent(cursor)}` : `?limit=${limit}`
+  return request<RecordListData>(`/sessions${q}`)
+}
+
+export function getWrongQuestions(): Promise<WrongListData> {
+  return request<WrongListData>('/wrong-questions')
+}
+
+export function getWrongDetail(sessionId: string, questionId: string): Promise<WrongDetailData> {
+  return request<WrongDetailData>(`/wrong-questions/${sessionId}/${questionId}`)
+}
+
+export function createShare(sessionId: string): Promise<{ shareId: string }> {
+  return request<{ shareId: string }>(`/sessions/${sessionId}/share`, { method: 'POST', data: {} })
+}
+
+export function getShare(shareId: string): Promise<ShareData> {
+  return request<ShareData>(`/share/${shareId}`, { auth: false })
 }

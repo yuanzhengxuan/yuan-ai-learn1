@@ -1,0 +1,21 @@
+.ana-page {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.ana-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100vh;
+  padding: 14px 16px 20px;
+}
+
+.ana-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}

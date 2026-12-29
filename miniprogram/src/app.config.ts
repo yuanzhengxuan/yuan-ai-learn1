@@ -4,7 +4,12 @@ export default defineAppConfig({
     'pages/generating/index',
     'pages/quiz/index',
     'pages/report/index',
-    'pages/mine/index'
+    'pages/mine/index',
+    'pages/records/index',
+    'pages/analysis/index',
+    'pages/wrongbook/index',
+    'pages/wrong-detail/index',
+    'pages/share/index'
   ],
   tabBar: {
     color: '#8A8376',
