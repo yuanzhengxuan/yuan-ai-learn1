@@ -19,9 +19,11 @@ class LoginData(BaseModel):
 
 class StartQuizRequest(BaseModel):
     requestId: str = Field(min_length=1, max_length=128)
-    topic: str
+    topic: str = ""
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     count: Literal[5, 10] = 5
+    source: Literal["topic", "weak_points"] = "topic"
+    knowledgePoints: list[str] = Field(default_factory=list)
 
 
 class SubmitAnswerRequest(BaseModel):

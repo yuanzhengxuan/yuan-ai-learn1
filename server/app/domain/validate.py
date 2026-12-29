@@ -8,6 +8,7 @@ from app.schemas.llm import LLMQuestion
 from app.schemas.session import Option, Question
 
 MAX_TOPIC_LEN = 500
+MAX_WEAK_POINTS = 3
 
 FORBIDDEN_PHRASES = (
     "以上都对",
@@ -44,6 +45,26 @@ def validate_topic(raw: str | None) -> str:
     if not any(ch.isalnum() for ch in topic):
         raise AppError(INVALID_INPUT, "别全是符号呀，写两个字呗")
     return topic
+
+
+def validate_knowledge_points(raw: list[str] | None) -> list[str]:
+    """薄弱点再练：1–3 个非空知识点，trim + 去重，每个 ≤12 字。"""
+    items: list[str] = []
+    for x in raw or []:
+        if not isinstance(x, str):
+            raise AppError(INVALID_INPUT, "知识点不合法")
+        kp = x.strip()
+        if not kp:
+            continue
+        if len(kp) > KNOWLEDGE_POINT_MAX_LEN:
+            raise AppError(INVALID_INPUT, f"知识点太长了，{KNOWLEDGE_POINT_MAX_LEN} 字以内")
+        if kp not in items:
+            items.append(kp)
+    if not items:
+        raise AppError(INVALID_INPUT, "请选择要再练的知识点")
+    if len(items) > MAX_WEAK_POINTS:
+        raise AppError(INVALID_INPUT, f"最多选 {MAX_WEAK_POINTS} 个知识点")
+    return items
 
 
 def _clean_question(q: LLMQuestion) -> Question | None:

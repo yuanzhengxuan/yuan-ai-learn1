@@ -21,7 +21,7 @@ from app.domain.errors import (
 )
 from app.domain.quota import beijing_day_bounds, compute_quota
 from app.domain.scoring import clamp_elapsed, duration_ms, is_correct
-from app.domain.validate import validate_question_set, validate_topic
+from app.domain.validate import validate_knowledge_points, validate_question_set, validate_topic
 from app.llm.prompts import QUIZ_PROMPT_VERSION
 from app.schemas.api import StartQuizRequest, SubmitAnswerRequest
 from app.schemas.session import AiCallLog, Answer, Failure, Session, Usage
@@ -83,13 +83,29 @@ def _classify_exception(exc: Exception) -> tuple[str, str, str, bool]:
     return "http_error", LLM_BAD_OUTPUT, "出题服务暂时不可用，请稍后再试", True
 
 
+def _weak_instruction(kps: list[str]) -> str:
+    if not kps:
+        return ""
+    names = "、".join(kps)
+    return (
+        "\n\n# 再练要求\n"
+        "本次是薄弱点再练：请围绕以下知识点换一种问法出题，不要直接照搬原题；"
+        f"每题的 knowledgePoint 必须取自以下知识点之一：{names}"
+    )
+
+
 async def start_quiz(
     store: SessionStore,
     openid: str,
     req: StartQuizRequest,
     runner: QuizRunner,
 ) -> dict:
-    topic = validate_topic(req.topic)
+    if req.source == "weak_points":
+        kps = validate_knowledge_points(req.knowledgePoints)
+        topic = f"薄弱点再练：{'、'.join(kps)}"
+    else:
+        kps = []
+        topic = validate_topic(req.topic)
     settings = get_settings()
 
     existing = await store.find_by_request_id(openid, req.requestId)
@@ -110,6 +126,8 @@ async def start_quiz(
         difficulty=req.difficulty,
         requestedCount=req.count,
         status="generating",
+        source=req.source,
+        knowledgePoints=kps,
         model=settings.LLM_MODEL,
         promptVersion=QUIZ_PROMPT_VERSION,
         createdAt=now,
@@ -128,7 +146,13 @@ async def start_quiz(
         raise AppError(RATE_LIMITED, "正在生成中，请稍候", retryable=True, http_status=429) from None
     quota = compute_quota(used_after, settings.DAILY_GROUP_LIMIT, now)
 
-    payload = {"topic": topic, "count": req.count, "difficulty": DIFFICULTY_LABELS[req.difficulty]}
+    payload = {
+        "topic": topic,
+        "count": req.count,
+        "difficulty": DIFFICULTY_LABELS[req.difficulty],
+        "knowledgePoints": kps,
+        "weak_instruction": _weak_instruction(kps),
+    }
     deadline = time.monotonic() + TOTAL_BUDGET_S
     last_code = LLM_BAD_OUTPUT
     last_message = "出题没成功，请稍后再试"

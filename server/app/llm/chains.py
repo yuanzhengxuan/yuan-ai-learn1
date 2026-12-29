@@ -17,7 +17,7 @@ def build_quiz_chain():
     structured = model.with_structured_output(QuizLLMOutput, method="json_mode", include_raw=True)
     prompt = ChatPromptTemplate.from_messages(
         [("system", QUIZ_SYSTEM_PROMPT), ("human", QUIZ_HUMAN_PROMPT)]
-    )
+    ).partial(weak_instruction="")
     return prompt | structured
 
 
