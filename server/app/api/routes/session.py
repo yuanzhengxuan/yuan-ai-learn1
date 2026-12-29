@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.deps import get_current_openid, get_store
 from app.domain.errors import FORBIDDEN, INVALID_INPUT, NOT_FOUND, AppError
 from app.schemas.session import Session
+from app.services.share_service import create_share
 from app.storage.base import SessionStore
 
 router = APIRouter(prefix="/sessions", tags=["session"])
@@ -64,6 +65,16 @@ async def list_sessions(
     except ValueError:
         raise AppError(INVALID_INPUT, "分页参数不合法", http_status=400) from None
     return {"ok": True, "data": {"items": items, "nextCursor": next_cursor}}
+
+
+@router.post("/{session_id}/share")
+async def create_session_share(
+    session_id: str,
+    openid: Annotated[str, Depends(get_current_openid)],
+    store: Annotated[SessionStore, Depends(get_store)],
+) -> dict:
+    data = await create_share(store, openid, session_id)
+    return {"ok": True, "data": data}
 
 
 @router.get("/{session_id}")

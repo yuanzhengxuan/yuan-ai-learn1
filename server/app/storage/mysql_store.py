@@ -20,6 +20,7 @@ from app.db.models import (
     QuestionModel,
     ReportModel,
     SessionModel,
+    ShareSnapshotModel,
     User,
 )
 from app.domain.errors import QUOTA_EXCEEDED, AppError
@@ -765,3 +766,75 @@ class MySqlStore:
                 "wrongCount": wrong_count,
                 "answeredAt": _iso_z(_aware(row.answered_at)),
             }
+
+    # ---------- 分享快照 ----------
+    @staticmethod
+    def _share_to_dict(row: ShareSnapshotModel) -> dict:
+        return {
+            "shareId": row.share_id,
+            "nickname": row.nickname,
+            "topic": row.topic,
+            "difficulty": row.difficulty,
+            "total": row.total,
+            "correctCount": row.correct_count,
+            "scorePct": row.score_pct,
+            "durationMs": row.duration_ms,
+            "finishedAt": _iso_z(_aware(row.finished_at)),
+            "summary": list(row.summary),
+        }
+
+    async def get_share_by_session(self, session_id: str) -> dict | None:
+        async with self.sessionmaker() as db:
+            row = (
+                await db.execute(select(ShareSnapshotModel).where(ShareSnapshotModel.session_id == session_id))
+            ).scalar_one_or_none()
+            return self._share_to_dict(row) if row is not None else None
+
+    async def get_share(self, share_id: str) -> dict | None:
+        async with self.sessionmaker() as db:
+            row = (
+                await db.execute(select(ShareSnapshotModel).where(ShareSnapshotModel.share_id == share_id))
+            ).scalar_one_or_none()
+            return self._share_to_dict(row) if row is not None else None
+
+    async def create_share(self, snapshot: dict) -> str:
+        async with self.sessionmaker() as db:
+            try:
+                async with db.begin():
+                    existing = (
+                        await db.execute(
+                            select(ShareSnapshotModel).where(
+                                ShareSnapshotModel.session_id == snapshot["session_id"]
+                            )
+                        )
+                    ).scalar_one_or_none()
+                    if existing is not None:
+                        return existing.share_id
+                    row = ShareSnapshotModel(
+                        share_id=snapshot["share_id"],
+                        session_id=snapshot["session_id"],
+                        user_id=snapshot["user_id"],
+                        nickname=snapshot["nickname"],
+                        topic=snapshot["topic"],
+                        difficulty=snapshot["difficulty"],
+                        total=snapshot["total"],
+                        correct_count=snapshot["correct_count"],
+                        score_pct=snapshot["score_pct"],
+                        duration_ms=snapshot["duration_ms"],
+                        summary=snapshot["summary"],
+                        finished_at=_naive(snapshot["finished_at"]),
+                        created_at=_naive(snapshot["created_at"]),
+                    )
+                    db.add(row)
+                    await db.flush()
+                    return row.share_id
+            except IntegrityError:
+                async with self.sessionmaker() as db2:
+                    existing = (
+                        await db2.execute(
+                            select(ShareSnapshotModel).where(
+                                ShareSnapshotModel.session_id == snapshot["session_id"]
+                            )
+                        )
+                    ).scalar_one()
+                    return existing.share_id

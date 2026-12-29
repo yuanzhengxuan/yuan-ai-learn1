@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, quiz, session, users, wrong
+from app.api.routes import auth, quiz, session, share, users, wrong
 from app.config import get_settings
 from app.db.engine import create_engine
 from app.domain.errors import INTERNAL, INVALID_INPUT, AppError
@@ -76,4 +76,5 @@ app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(users.router, prefix=API_PREFIX)
 app.include_router(quiz.router, prefix=API_PREFIX)
 app.include_router(session.router, prefix=API_PREFIX)
+app.include_router(share.router, prefix=API_PREFIX)
 app.include_router(wrong.router, prefix=API_PREFIX)
