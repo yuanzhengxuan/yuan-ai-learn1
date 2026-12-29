@@ -7,22 +7,27 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, quiz, session
+from app.api.routes import auth, quiz, session, users
 from app.config import get_settings
+from app.db.engine import create_engine
 from app.domain.errors import INTERNAL, INVALID_INPUT, AppError
 from app.llm.chains import run_quiz_chain, run_report_chain
-from app.storage.json_file import JsonFileSessionStore
+from app.storage.mysql_store import MySqlStore
 
 API_PREFIX = "/api/v1"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    settings = get_settings()
-    app.state.store = JsonFileSessionStore(settings.DATA_DIR)
+    engine = create_engine()
+    app.state.engine = engine
+    app.state.store = MySqlStore(engine)
     app.state.quiz_runner = run_quiz_chain
     app.state.report_runner = run_report_chain
-    yield
+    try:
+        yield
+    finally:
+        await engine.dispose()
 
 
 app = FastAPI(title="AI 知识闯关学习小程序 API", version="0.1.0", lifespan=lifespan)
@@ -68,5 +73,6 @@ async def health() -> dict:
 
 
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(users.router, prefix=API_PREFIX)
 app.include_router(quiz.router, prefix=API_PREFIX)
 app.include_router(session.router, prefix=API_PREFIX)

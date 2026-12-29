@@ -1,0 +1,524 @@
+"""storage/mysql_store.py · MySQL 实现（SQLAlchemy 2.x 异步）。
+
+对外协议与 M0 的 SessionStore 一致（以 openid 作为当前用户身份），
+内部把 openid 映射到 users.user_id，并完成 Pydantic 模型 ↔ ORM 行转换。
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import and_, case, delete, func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from app.db.engine import create_sessionmaker
+from app.db.models import (
+    AiCallLogModel,
+    AnswerModel,
+    QuestionModel,
+    ReportModel,
+    SessionModel,
+    User,
+)
+from app.domain.errors import QUOTA_EXCEEDED, AppError
+from app.schemas.session import (
+    AiCallLog,
+    Answer,
+    Failure,
+    Option,
+    Question,
+    Report,
+    Session,
+    Usage,
+    WeakPoint,
+)
+from app.schemas.user import UserProfile
+
+DEFAULT_NICKNAME = "微信用户"
+
+
+def _naive(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is not None:
+        return dt.astimezone(UTC).replace(tzinfo=None)
+    return dt
+
+
+def _aware(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+class MySqlStore:
+    def __init__(self, engine: AsyncEngine):
+        self.engine = engine
+        self.sessionmaker = create_sessionmaker(engine)
+
+    # ---------- 用户 ----------
+    async def _get_or_create_user(self, db: AsyncSession, openid: str, now_naive: datetime) -> User:
+        user = (await db.execute(select(User).where(User.openid == openid))).scalar_one_or_none()
+        if user is None:
+            user = User(
+                user_id=uuid.uuid4().hex,
+                openid=openid,
+                nickname=DEFAULT_NICKNAME,
+                avatar_url="",
+                created_at=now_naive,
+                last_login_at=now_naive,
+            )
+            try:
+                async with db.begin_nested():
+                    db.add(user)
+                    await db.flush()
+            except IntegrityError:
+                user = (await db.execute(select(User).where(User.openid == openid))).scalar_one()
+        return user
+
+    async def upsert_user(self, openid: str, *, touch_login: bool = False) -> UserProfile:
+        now = _naive(datetime.now(UTC))
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                user = await self._get_or_create_user(db, openid, now)
+                if touch_login:
+                    user.last_login_at = now
+        return UserProfile(userId=user.user_id, nickname=user.nickname, avatarUrl=user.avatar_url)
+
+    async def delete(self, session_id: str) -> None:
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                row = (
+                    await db.execute(select(SessionModel).where(SessionModel.session_id == session_id))
+                ).scalar_one_or_none()
+                if row is not None:
+                    await db.delete(row)
+
+    # ---------- 行转换 ----------
+    @staticmethod
+    def _add_children(db: AsyncSession, session: Session) -> None:
+        for q in session.questions:
+            db.add(
+                QuestionModel(
+                    session_id=session.sessionId,
+                    question_id=q.id,
+                    seq=q.index,
+                    type=q.type,
+                    stem=q.stem,
+                    options=[o.model_dump() for o in q.options],
+                    answer_key=q.answerKey,
+                    explanation=q.explanation,
+                    knowledge_point=q.knowledgePoint,
+                    source=q.source,
+                )
+            )
+        for a in session.answers:
+            db.add(
+                AnswerModel(
+                    session_id=session.sessionId,
+                    question_id=a.questionId,
+                    selected_key=a.selectedKey,
+                    elapsed_ms=a.elapsedMs,
+                    correct=a.correct,
+                    answered_at=_naive(a.answeredAt),
+                )
+            )
+        if session.report is not None:
+            r = session.report
+            db.add(
+                ReportModel(
+                    session_id=session.sessionId,
+                    summary=r.summary,
+                    summary_source=r.summarySource,
+                    weak_points=[w.model_dump() for w in r.weakPoints],
+                    correct_count=r.correctCount,
+                    score_pct=r.scorePct,
+                    duration_ms=r.durationMs,
+                    generated_at=_naive(r.generatedAt),
+                    prompt_version=r.promptVersion,
+                )
+            )
+
+    @staticmethod
+    def _apply_session_fields(row: SessionModel, session: Session, user_id: str) -> None:
+        row.user_id = user_id
+        row.request_id = session.requestId
+        row.topic = session.topic
+        row.difficulty = session.difficulty
+        row.requested_count = session.requestedCount
+        row.actual_count = session.actualCount
+        row.status = session.status
+        row.source_type = session.source
+        row.source_knowledge_points = session.knowledgePoints or None
+        row.duration_ms = session.durationMs
+        row.model = session.model
+        row.prompt_version = session.promptVersion
+        row.prompt_tokens = session.usage.promptTokens
+        row.completion_tokens = session.usage.completionTokens
+        row.total_tokens = session.usage.totalTokens
+        row.failure_stage = session.failure.stage if session.failure else None
+        row.failure_code = session.failure.code if session.failure else None
+        row.failure_message = session.failure.message if session.failure else None
+        row.created_at = _naive(session.createdAt)
+        row.updated_at = _naive(session.updatedAt)
+        row.report_generated_at = _naive(session.reportGeneratedAt)
+
+    @staticmethod
+    def _to_schema(
+        row: SessionModel,
+        openid: str,
+        q_rows: list[QuestionModel],
+        a_rows: list[AnswerModel],
+        r_row: ReportModel | None,
+    ) -> Session:
+        questions = [
+            Question(
+                id=qr.question_id,
+                index=qr.seq,
+                type=qr.type,
+                stem=qr.stem,
+                options=[Option(**o) for o in qr.options],
+                answerKey=qr.answer_key,
+                explanation=qr.explanation,
+                knowledgePoint=qr.knowledge_point,
+                source=qr.source,
+            )
+            for qr in q_rows
+        ]
+        answers = [
+            Answer(
+                questionId=ar.question_id,
+                selectedKey=ar.selected_key,
+                elapsedMs=ar.elapsed_ms,
+                correct=bool(ar.correct),
+                answeredAt=_aware(ar.answered_at),
+            )
+            for ar in a_rows
+        ]
+        report = None
+        if r_row is not None:
+            report = Report(
+                summary=list(r_row.summary),
+                summarySource=r_row.summary_source,
+                weakPoints=[WeakPoint(**w) for w in r_row.weak_points],
+                correctCount=r_row.correct_count,
+                scorePct=r_row.score_pct,
+                durationMs=r_row.duration_ms,
+                generatedAt=_aware(r_row.generated_at),
+                promptVersion=r_row.prompt_version,
+            )
+        failure = None
+        if row.failure_stage or row.failure_code:
+            failure = Failure(
+                stage=row.failure_stage or "",
+                code=row.failure_code or "",
+                message=row.failure_message or "",
+            )
+        return Session(
+            sessionId=row.session_id,
+            ownerOpenid=openid,
+            requestId=row.request_id,
+            topic=row.topic,
+            difficulty=row.difficulty,
+            requestedCount=row.requested_count,
+            actualCount=row.actual_count,
+            status=row.status,
+            source=row.source_type,
+            knowledgePoints=list(row.source_knowledge_points or []),
+            questions=questions,
+            answers=answers,
+            report=report,
+            durationMs=row.duration_ms,
+            model=row.model,
+            promptVersion=row.prompt_version,
+            usage=Usage(
+                promptTokens=row.prompt_tokens,
+                completionTokens=row.completion_tokens,
+                totalTokens=row.total_tokens,
+            ),
+            failure=failure,
+            createdAt=_aware(row.created_at),
+            updatedAt=_aware(row.updated_at),
+            reportGeneratedAt=_aware(row.report_generated_at),
+        )
+
+    # ---------- SessionStore 协议 ----------
+    async def create(self, session: Session) -> None:
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                now = _naive(session.createdAt) or _naive(datetime.now(UTC))
+                user = await self._get_or_create_user(db, session.ownerOpenid, now)
+                row = SessionModel(
+                    session_id=session.sessionId,
+                    user_id=user.user_id,
+                    request_id=session.requestId,
+                    topic=session.topic,
+                    difficulty=session.difficulty,
+                    requested_count=session.requestedCount,
+                    actual_count=session.actualCount,
+                    status=session.status,
+                    created_at=now,
+                    updated_at=_naive(session.updatedAt) or now,
+                )
+                self._apply_session_fields(row, session, user.user_id)
+                db.add(row)
+                await db.flush()
+                self._add_children(db, session)
+
+    async def get(self, session_id: str) -> Session | None:
+        async with self.sessionmaker() as db:
+            row = (
+                await db.execute(select(SessionModel).where(SessionModel.session_id == session_id))
+            ).scalar_one_or_none()
+            if row is None:
+                return None
+            user = (await db.execute(select(User).where(User.user_id == row.user_id))).scalar_one_or_none()
+            openid = user.openid if user is not None else ""
+            q_rows = list(
+                (
+                    await db.execute(
+                        select(QuestionModel)
+                        .where(QuestionModel.session_id == session_id)
+                        .order_by(QuestionModel.seq)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            a_rows = list(
+                (
+                    await db.execute(
+                        select(AnswerModel).where(AnswerModel.session_id == session_id).order_by(AnswerModel.id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            r_row = (
+                await db.execute(select(ReportModel).where(ReportModel.session_id == session_id))
+            ).scalar_one_or_none()
+            return self._to_schema(row, openid, q_rows, a_rows, r_row)
+
+    async def save(self, session: Session) -> None:
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                row = (
+                    await db.execute(
+                        select(SessionModel).where(SessionModel.session_id == session.sessionId).with_for_update()
+                    )
+                ).scalar_one_or_none()
+                if row is None:
+                    raise KeyError(session.sessionId)
+                now = _naive(session.updatedAt) or _naive(datetime.now(UTC))
+                user = await self._get_or_create_user(db, session.ownerOpenid, now)
+                self._apply_session_fields(row, session, user.user_id)
+                await db.execute(delete(QuestionModel).where(QuestionModel.session_id == session.sessionId))
+                await db.execute(delete(AnswerModel).where(AnswerModel.session_id == session.sessionId))
+                await db.execute(delete(ReportModel).where(ReportModel.session_id == session.sessionId))
+                await db.flush()
+                self._add_children(db, session)
+
+    async def find_by_request_id(self, openid: str, request_id: str) -> Session | None:
+        async with self.sessionmaker() as db:
+            user = (await db.execute(select(User).where(User.openid == openid))).scalar_one_or_none()
+            if user is None:
+                return None
+            row = (
+                await db.execute(
+                    select(SessionModel).where(
+                        SessionModel.user_id == user.user_id, SessionModel.request_id == request_id
+                    )
+                )
+            ).scalar_one_or_none()
+            if row is None:
+                return None
+            session_id = row.session_id
+        return await self.get(session_id)
+
+    async def append_ai_log(self, log: AiCallLog) -> None:
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                user_id = (
+                    await db.execute(select(SessionModel.user_id).where(SessionModel.session_id == log.sessionId))
+                ).scalar_one_or_none()
+                db.add(
+                    AiCallLogModel(
+                        session_id=log.sessionId,
+                        user_id=user_id,
+                        owner_openid_tail=log.ownerOpenidTail,
+                        purpose=log.purpose,
+                        attempt=log.attempt,
+                        model=log.model,
+                        prompt_version=log.promptVersion,
+                        latency_ms=log.latencyMs,
+                        prompt_tokens=log.usage.promptTokens,
+                        completion_tokens=log.usage.completionTokens,
+                        total_tokens=log.usage.totalTokens,
+                        outcome=log.outcome,
+                        error_code=log.errorCode,
+                        created_at=_naive(log.createdAt) or _naive(datetime.now(UTC)),
+                    )
+                )
+
+    # ---------- 额度（每日 3 组） ----------
+    @staticmethod
+    async def _count_used(
+        db: AsyncSession,
+        user_id: str,
+        day_start: datetime,
+        day_end: datetime,
+        stale_before: datetime,
+        *,
+        lock: bool = False,
+    ) -> int:
+        if lock:
+            # 锁定读（FOR UPDATE）读取最新已提交数据，避免 REPEATABLE READ 快照导致并发超额
+            rows = (
+                await db.execute(
+                    select(SessionModel.status, SessionModel.created_at)
+                    .where(
+                        SessionModel.user_id == user_id,
+                        SessionModel.created_at >= day_start,
+                        SessionModel.created_at < day_end,
+                    )
+                    .with_for_update()
+                )
+            ).all()
+            count = 0
+            for status, created_at in rows:
+                if status in ("ready", "completed", "reported") or (
+                    status == "generating" and created_at >= stale_before
+                ):
+                    count += 1
+            return count
+        stmt = (
+            select(func.count())
+            .select_from(SessionModel)
+            .where(
+                SessionModel.user_id == user_id,
+                SessionModel.created_at >= day_start,
+                SessionModel.created_at < day_end,
+                or_(
+                    SessionModel.status.in_(["ready", "completed", "reported"]),
+                    and_(SessionModel.status == "generating", SessionModel.created_at >= stale_before),
+                ),
+            )
+        )
+        return int((await db.execute(stmt)).scalar() or 0)
+
+    async def count_quota_used(
+        self,
+        openid: str,
+        day_start: datetime,
+        day_end: datetime,
+        stale_before: datetime,
+    ) -> int:
+        async with self.sessionmaker() as db:
+            user = (await db.execute(select(User).where(User.openid == openid))).scalar_one_or_none()
+            if user is None:
+                return 0
+            return await self._count_used(
+                db, user.user_id, _naive(day_start), _naive(day_end), _naive(stale_before)
+            )
+
+    async def reserve_generation(
+        self,
+        openid: str,
+        session: Session,
+        day_start: datetime,
+        day_end: datetime,
+        stale_before: datetime,
+        limit: int,
+    ) -> int:
+        """事务内锁用户行 → 统计当日占用 → 超额抛 QUOTA_EXCEEDED → 插入 generating 会话（预占）。
+
+        返回预占后的当日已用组数（used + 1）。
+        """
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                now = _naive(session.createdAt) or _naive(datetime.now(UTC))
+                user = await self._get_or_create_user(db, openid, now)
+                # 行锁串行化同一用户的并发预占
+                await db.execute(select(User.id).where(User.user_id == user.user_id).with_for_update())
+                used = await self._count_used(
+                    db, user.user_id, _naive(day_start), _naive(day_end), _naive(stale_before), lock=True
+                )
+                if used >= limit:
+                    raise AppError(
+                        QUOTA_EXCEEDED,
+                        f"今日 {limit} 组额度已用完，明天再来",
+                        retryable=False,
+                        http_status=429,
+                    )
+                row = SessionModel(
+                    session_id=session.sessionId,
+                    user_id=user.user_id,
+                    request_id=session.requestId,
+                    topic=session.topic,
+                    difficulty=session.difficulty,
+                    requested_count=session.requestedCount,
+                    actual_count=session.actualCount,
+                    status=session.status,
+                    created_at=now,
+                    updated_at=_naive(session.updatedAt) or now,
+                )
+                self._apply_session_fields(row, session, user.user_id)
+                db.add(row)
+                await db.flush()
+                return used + 1
+
+    # ---------- 统计概览 ----------
+    async def get_totals(self, openid: str) -> dict:
+        async with self.sessionmaker() as db:
+            user = (await db.execute(select(User).where(User.openid == openid))).scalar_one_or_none()
+            if user is None:
+                return {"totalSessions": 0, "totalAnswers": 0, "correctAnswers": 0, "wrongCount": 0}
+            total_sessions = int(
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(SessionModel)
+                        .where(SessionModel.user_id == user.user_id, SessionModel.status == "reported")
+                    )
+                ).scalar()
+                or 0
+            )
+            ans_row = (
+                await db.execute(
+                    select(
+                        func.count(AnswerModel.id),
+                        func.coalesce(func.sum(case((AnswerModel.correct.is_(True), 1), else_=0)), 0),
+                    )
+                    .select_from(AnswerModel)
+                    .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                    .where(SessionModel.user_id == user.user_id)
+                )
+            ).first()
+            total_answers = int(ans_row[0] or 0) if ans_row else 0
+            correct_answers = int(ans_row[1] or 0) if ans_row else 0
+            wrong_count = int(
+                (
+                    await db.execute(
+                        select(func.count(func.distinct(QuestionModel.stem)))
+                        .select_from(AnswerModel)
+                        .join(
+                            QuestionModel,
+                            and_(
+                                AnswerModel.session_id == QuestionModel.session_id,
+                                AnswerModel.question_id == QuestionModel.question_id,
+                            ),
+                        )
+                        .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                        .where(SessionModel.user_id == user.user_id, AnswerModel.correct.is_(False))
+                    )
+                ).scalar()
+                or 0
+            )
+            return {
+                "totalSessions": total_sessions,
+                "totalAnswers": total_answers,
+                "correctAnswers": correct_answers,
+                "wrongCount": wrong_count,
+            }

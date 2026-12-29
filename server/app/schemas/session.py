@@ -85,6 +85,8 @@ class Session(BaseModel):
     requestedCount: int = 5
     actualCount: int = 0
     status: SessionStatus = "generating"
+    source: Literal["topic", "weak_points"] = "topic"
+    knowledgePoints: list[str] = Field(default_factory=list)
     questions: list[Question] = Field(default_factory=list)
     answers: list[Answer] = Field(default_factory=list)
     report: Report | None = None

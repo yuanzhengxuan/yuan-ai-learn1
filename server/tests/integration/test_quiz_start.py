@@ -1,12 +1,8 @@
-"""POST /quiz/start 集成测试（TestClient + 注入 fake LLM runner）。"""
-
-import json
-
-from fastapi.testclient import TestClient
+"""POST /quiz/start 集成测试（TestClient + MySQL 测试库 + 注入 fake LLM runner）。"""
 
 from app.main import app
 from app.schemas.llm import LLMOption, LLMQuestion, QuizLLMOutput
-from app.storage.json_file import JsonFileSessionStore
+from tests.helpers import get_ai_logs, get_stored
 
 
 class FakeRaw:
@@ -58,13 +54,10 @@ class FakeRunner:
         return r
 
 
-def _client(tmp_path, runner):
-    client = TestClient(app)
-    client.__enter__()
-    app.state.store = JsonFileSessionStore(tmp_path)
+def _login(client, runner):
     app.state.quiz_runner = runner
     token = client.post("/api/v1/auth/wx-login", json={"code": "dev-code"}).json()["data"]["token"]
-    return client, {"Authorization": f"Bearer {token}"}
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _payload(request_id="req-1", topic="TCP 三次握手为什么可靠？", **kw):
@@ -73,142 +66,117 @@ def _payload(request_id="req-1", topic="TCP 三次握手为什么可靠？", **k
     return data
 
 
-def test_start_quiz_success_and_no_answer_leak(tmp_path):
+def test_start_quiz_success_and_no_answer_leak(client):
     runner = FakeRunner([_ok()])
-    client, headers = _client(tmp_path, runner)
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
-        assert resp.status_code == 200
-        data = resp.json()["data"]
-        assert data["status"] == "ready"
-        assert data["actualCount"] == 5
-        assert data["total"] == 5
-        assert len(data["questions"]) == 5
-        for q in data["questions"]:
-            assert "answerKey" not in q
-            assert "explanation" not in q
-            assert "knowledgePoint" not in q
-        # 存储里包含答案
-        stored = json.loads((tmp_path / "sessions" / f"{data['sessionId']}.json").read_text(encoding="utf-8"))
-        assert stored["questions"][0]["answerKey"]
-        # AI 调用日志
-        logs = (tmp_path / "ai_logs.jsonl").read_text(encoding="utf-8").strip().splitlines()
-        assert len(logs) == 1
-        assert json.loads(logs[0])["outcome"] == "ok"
-        assert len(runner.calls) == 1
-    finally:
-        client.__exit__(None, None, None)
+    headers = _login(client, runner)
+    resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["status"] == "ready"
+    assert data["actualCount"] == 5
+    assert data["total"] == 5
+    assert len(data["questions"]) == 5
+    for q in data["questions"]:
+        assert "answerKey" not in q
+        assert "explanation" not in q
+        assert "knowledgePoint" not in q
+    # 存储里包含答案
+    stored = get_stored(data["sessionId"])
+    assert stored is not None
+    assert stored.questions[0].answerKey
+    # AI 调用日志
+    logs = get_ai_logs(data["sessionId"])
+    assert len(logs) == 1
+    assert logs[0].outcome == "ok"
+    assert len(runner.calls) == 1
 
 
-def test_partial_valid_questions_continue(tmp_path):
+def test_partial_valid_questions_continue(client):
     qs = [_llm_q(1), _llm_q(2), _llm_q(3)]
     bad = _llm_q(4)
     bad.answerKey = "Z"
     result = {"raw": FakeRaw(), "parsed": QuizLLMOutput(questions=[*qs, bad]), "parsing_error": None}
-    client, headers = _client(tmp_path, FakeRunner([result]))
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
-        assert resp.status_code == 200
-        data = resp.json()["data"]
-        assert data["actualCount"] == 3
-        assert data["total"] == 5
-    finally:
-        client.__exit__(None, None, None)
+    headers = _login(client, FakeRunner([result]))
+    resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["actualCount"] == 3
+    assert data["total"] == 5
 
 
-def test_invalid_json_retried_once_then_success(tmp_path):
+def test_invalid_json_retried_once_then_success(client):
     runner = FakeRunner(
         [
             {"raw": FakeRaw(), "parsed": None, "parsing_error": ValueError("bad json")},
             _ok(),
         ]
     )
-    client, headers = _client(tmp_path, runner)
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
-        assert resp.status_code == 200
-        assert len(runner.calls) == 2
-        logs = [json.loads(x) for x in (tmp_path / "ai_logs.jsonl").read_text(encoding="utf-8").splitlines()]
-        assert [log["outcome"] for log in logs] == ["invalid_json", "ok"]
-        assert [log["attempt"] for log in logs] == [1, 2]
-    finally:
-        client.__exit__(None, None, None)
+    headers = _login(client, runner)
+    resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
+    assert resp.status_code == 200
+    assert len(runner.calls) == 2
+    logs = get_ai_logs()
+    assert [log.outcome for log in logs] == ["invalid_json", "ok"]
+    assert [log.attempt for log in logs] == [1, 2]
 
 
-def test_invalid_json_twice_returns_llm_bad_output(tmp_path):
+def test_invalid_json_twice_returns_llm_bad_output(client):
     bad = {"raw": FakeRaw(), "parsed": None, "parsing_error": ValueError("bad json")}
-    client, headers = _client(tmp_path, FakeRunner([bad]))
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
-        assert resp.status_code == 502
-        err = resp.json()["error"]
-        assert err["code"] == "LLM_BAD_OUTPUT"
-        assert err["retryable"] is True
-        session_files = list((tmp_path / "sessions").glob("*.json"))
-        stored = json.loads(session_files[0].read_text(encoding="utf-8"))
-        assert stored["status"] == "failed"
-    finally:
-        client.__exit__(None, None, None)
+    headers = _login(client, FakeRunner([bad]))
+    resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
+    assert resp.status_code == 502
+    err = resp.json()["error"]
+    assert err["code"] == "LLM_BAD_OUTPUT"
+    assert err["retryable"] is True
+    logs = get_ai_logs()
+    assert logs and logs[0].session_id
+    stored = get_stored(logs[0].session_id)
+    assert stored is not None and stored.status == "failed"
 
 
-def test_zero_valid_questions_returns_generation_empty(tmp_path):
+def test_zero_valid_questions_returns_generation_empty(client):
     empty = {"raw": FakeRaw(), "parsed": QuizLLMOutput(questions=[]), "parsing_error": None}
-    client, headers = _client(tmp_path, FakeRunner([empty]))
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
-        assert resp.status_code == 502
-        assert resp.json()["error"]["code"] == "GENERATION_EMPTY"
-    finally:
-        client.__exit__(None, None, None)
+    headers = _login(client, FakeRunner([empty]))
+    resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
+    assert resp.status_code == 502
+    assert resp.json()["error"]["code"] == "GENERATION_EMPTY"
 
 
-def test_timeout_returns_llm_timeout_504(tmp_path):
-    client, headers = _client(tmp_path, FakeRunner([TimeoutError("upstream timeout")]))
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
-        assert resp.status_code == 504
-        assert resp.json()["error"]["code"] == "LLM_TIMEOUT"
-    finally:
-        client.__exit__(None, None, None)
+def test_timeout_returns_llm_timeout_504(client):
+    headers = _login(client, FakeRunner([TimeoutError("upstream timeout")]))
+    resp = client.post("/api/v1/quiz/start", json=_payload(), headers=headers)
+    assert resp.status_code == 504
+    assert resp.json()["error"]["code"] == "LLM_TIMEOUT"
 
 
-def test_idempotent_same_request_id(tmp_path):
+def test_idempotent_same_request_id(client):
     runner = FakeRunner([_ok()])
-    client, headers = _client(tmp_path, runner)
-    try:
-        first = client.post("/api/v1/quiz/start", json=_payload("req-dup"), headers=headers).json()["data"]
-        second = client.post("/api/v1/quiz/start", json=_payload("req-dup"), headers=headers).json()["data"]
-        assert first["sessionId"] == second["sessionId"]
-        assert len(runner.calls) == 1
-    finally:
-        client.__exit__(None, None, None)
+    headers = _login(client, runner)
+    first = client.post("/api/v1/quiz/start", json=_payload("req-dup"), headers=headers).json()["data"]
+    second = client.post("/api/v1/quiz/start", json=_payload("req-dup"), headers=headers).json()["data"]
+    assert first["sessionId"] == second["sessionId"]
+    assert len(runner.calls) == 1
 
 
-def test_invalid_topic_and_count_rejected_without_llm(tmp_path):
+def test_invalid_topic_and_count_rejected_without_llm(client):
     runner = FakeRunner([_ok()])
-    client, headers = _client(tmp_path, runner)
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload(topic="！！！！"), headers=headers)
-        assert resp.status_code == 400
-        assert resp.json()["error"]["code"] == "INVALID_INPUT"
+    headers = _login(client, runner)
+    resp = client.post("/api/v1/quiz/start", json=_payload(topic="！！！！"), headers=headers)
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "INVALID_INPUT"
 
-        resp = client.post("/api/v1/quiz/start", json=_payload(count=7), headers=headers)
-        assert resp.status_code == 400
-        assert resp.json()["error"]["code"] == "INVALID_INPUT"
+    resp = client.post("/api/v1/quiz/start", json=_payload(count=7), headers=headers)
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "INVALID_INPUT"
 
-        req_missing = client.post("/api/v1/quiz/start", json={"topic": "TCP", "count": 5}, headers=headers)
-        assert req_missing.status_code == 400
+    req_missing = client.post("/api/v1/quiz/start", json={"topic": "TCP", "count": 5}, headers=headers)
+    assert req_missing.status_code == 400
 
-        assert runner.calls == []
-    finally:
-        client.__exit__(None, None, None)
+    assert runner.calls == []
 
 
-def test_start_requires_token(tmp_path):
-    client, _ = _client(tmp_path, FakeRunner([_ok()]))
-    try:
-        resp = client.post("/api/v1/quiz/start", json=_payload())
-        assert resp.status_code == 401
-        assert resp.json()["error"]["code"] == "UNAUTHORIZED"
-    finally:
-        client.__exit__(None, None, None)
+def test_start_requires_token(client):
+    app.state.quiz_runner = FakeRunner([_ok()])
+    resp = client.post("/api/v1/quiz/start", json=_payload())
+    assert resp.status_code == 401
+    assert resp.json()["error"]["code"] == "UNAUTHORIZED"

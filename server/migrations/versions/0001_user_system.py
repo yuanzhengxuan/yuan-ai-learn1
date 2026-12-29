@@ -7,6 +7,7 @@ Create Date: 2026-12-29
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import mysql
 
 revision = "0001_user_system"
 down_revision = None
@@ -28,8 +29,8 @@ def upgrade() -> None:
         sa.Column("openid", sa.String(64), nullable=False),
         sa.Column("nickname", sa.String(64), nullable=False, server_default="微信用户"),
         sa.Column("avatar_url", sa.String(512), nullable=False, server_default=""),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("last_login_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", mysql.DATETIME(fsp=6), nullable=False),
+        sa.Column("last_login_at", mysql.DATETIME(fsp=6), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("user_id", name="uk_users_user_id"),
         sa.UniqueConstraint("openid", name="uk_users_openid"),
@@ -58,10 +59,10 @@ def upgrade() -> None:
         sa.Column("failure_stage", sa.String(32), nullable=True),
         sa.Column("failure_code", sa.String(32), nullable=True),
         sa.Column("failure_message", sa.String(500), nullable=True),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.Column("updated_at", sa.DateTime(), nullable=False),
-        sa.Column("completed_at", sa.DateTime(), nullable=True),
-        sa.Column("report_generated_at", sa.DateTime(), nullable=True),
+        sa.Column("created_at", mysql.DATETIME(fsp=6), nullable=False),
+        sa.Column("updated_at", mysql.DATETIME(fsp=6), nullable=False),
+        sa.Column("completed_at", mysql.DATETIME(fsp=6), nullable=True),
+        sa.Column("report_generated_at", mysql.DATETIME(fsp=6), nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("session_id", name="uk_sessions_session_id"),
         sa.UniqueConstraint("user_id", "request_id", name="uk_sessions_user_request"),
@@ -101,7 +102,7 @@ def upgrade() -> None:
         sa.Column("selected_key", sa.CHAR(1), nullable=False),
         sa.Column("elapsed_ms", sa.Integer(), nullable=False),
         sa.Column("correct", sa.Boolean(), nullable=False),
-        sa.Column("answered_at", sa.DateTime(), nullable=False),
+        sa.Column("answered_at", mysql.DATETIME(fsp=6), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("session_id", "question_id", name="uk_answers_session_q"),
         sa.ForeignKeyConstraint(["session_id"], ["sessions.session_id"], name="fk_answers_session", ondelete="CASCADE"),
@@ -119,7 +120,7 @@ def upgrade() -> None:
         sa.Column("correct_count", sa.SmallInteger(), nullable=False),
         sa.Column("score_pct", sa.SmallInteger(), nullable=False),
         sa.Column("duration_ms", sa.Integer(), nullable=False),
-        sa.Column("generated_at", sa.DateTime(), nullable=False),
+        sa.Column("generated_at", mysql.DATETIME(fsp=6), nullable=False),
         sa.Column("prompt_version", sa.String(32), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("session_id", name="uk_reports_session"),
@@ -141,8 +142,8 @@ def upgrade() -> None:
         sa.Column("score_pct", sa.SmallInteger(), nullable=False),
         sa.Column("duration_ms", sa.Integer(), nullable=False),
         sa.Column("summary", sa.JSON(), nullable=False),
-        sa.Column("finished_at", sa.DateTime(), nullable=False),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("finished_at", mysql.DATETIME(fsp=6), nullable=False),
+        sa.Column("created_at", mysql.DATETIME(fsp=6), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("share_id", name="uk_share_share_id"),
         sa.UniqueConstraint("session_id", name="uk_share_session"),
@@ -166,7 +167,7 @@ def upgrade() -> None:
         sa.Column("total_tokens", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("outcome", sa.String(32), nullable=False),
         sa.Column("error_code", sa.String(32), nullable=True),
-        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("created_at", mysql.DATETIME(fsp=6), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         **MYSQL_TABLE_KW,
     )

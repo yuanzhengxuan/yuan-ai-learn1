@@ -1,4 +1,4 @@
-"""pytest 全局夹具：MySQL 测试库（Alembic 迁移 + 每测试清表）。"""
+﻿"""pytest 全局夹具：MySQL 测试库（Alembic 迁移 + 每测试清表）。"""
 
 import asyncio
 import os
@@ -64,3 +64,21 @@ def clean_db(test_db_url):
 
     asyncio.run(truncate())
     yield
+
+
+
+
+@pytest.fixture
+def client(test_db_url, monkeypatch):
+    """TestClient + 应用 lifespan 指向测试库（MySQL）。"""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    s = get_settings()
+    monkeypatch.setattr(s, "DATABASE_URL", test_db_url)
+    c = TestClient(app)
+    c.__enter__()
+    yield c
+    c.__exit__(None, None, None)
+

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.user import UserProfile
+
 
 class LoginRequest(BaseModel):
     code: str = Field(min_length=1, max_length=512)
@@ -12,6 +14,7 @@ class LoginRequest(BaseModel):
 class LoginData(BaseModel):
     token: str
     expiresIn: int
+    user: UserProfile | None = None
 
 
 class StartQuizRequest(BaseModel):

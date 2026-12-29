@@ -17,9 +17,12 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.mysql import DATETIME as MYSQL_DATETIME
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+DT = DateTime().with_variant(MYSQL_DATETIME(fsp=6), "mysql")
 
 
 class User(Base):
@@ -30,8 +33,8 @@ class User(Base):
     openid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     nickname: Mapped[str] = mapped_column(String(64), nullable=False, default="微信用户")
     avatar_url: Mapped[str] = mapped_column(String(512), nullable=False, default="")
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    last_login_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DT, nullable=False)
+    last_login_at: Mapped[datetime] = mapped_column(DT, nullable=False)
 
 
 class SessionModel(Base):
@@ -63,10 +66,10 @@ class SessionModel(Base):
     failure_stage: Mapped[str | None] = mapped_column(String(32), nullable=True)
     failure_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     failure_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    report_generated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DT, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DT, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DT, nullable=True)
+    report_generated_at: Mapped[datetime | None] = mapped_column(DT, nullable=True)
 
 
 class QuestionModel(Base):
@@ -103,7 +106,7 @@ class AnswerModel(Base):
     selected_key: Mapped[str] = mapped_column(CHAR(1), nullable=False)
     elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    answered_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    answered_at: Mapped[datetime] = mapped_column(DT, nullable=False)
 
 
 class ReportModel(Base):
@@ -117,7 +120,7 @@ class ReportModel(Base):
     correct_count: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     score_pct: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
-    generated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DT, nullable=False)
     prompt_version: Mapped[str] = mapped_column(String(32), nullable=False)
 
 
@@ -136,8 +139,8 @@ class ShareSnapshotModel(Base):
     score_pct: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     summary: Mapped[list] = mapped_column(JSON, nullable=False)
-    finished_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    finished_at: Mapped[datetime] = mapped_column(DT, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DT, nullable=False)
 
 
 class AiCallLogModel(Base):
@@ -161,4 +164,4 @@ class AiCallLogModel(Base):
     total_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     outcome: Mapped[str] = mapped_column(String(32), nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DT, nullable=False)

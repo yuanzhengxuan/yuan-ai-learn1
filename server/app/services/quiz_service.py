@@ -4,7 +4,9 @@ import asyncio
 import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.domain.errors import (
@@ -14,13 +16,16 @@ from app.domain.errors import (
     LLM_BAD_OUTPUT,
     LLM_TIMEOUT,
     NOT_FOUND,
+    RATE_LIMITED,
     AppError,
 )
+from app.domain.quota import beijing_day_bounds, compute_quota
 from app.domain.scoring import clamp_elapsed, duration_ms, is_correct
 from app.domain.validate import validate_question_set, validate_topic
 from app.llm.prompts import QUIZ_PROMPT_VERSION
 from app.schemas.api import StartQuizRequest, SubmitAnswerRequest
 from app.schemas.session import AiCallLog, Answer, Failure, Session, Usage
+from app.services.quota_service import get_quota
 from app.storage.base import SessionStore
 
 TOTAL_BUDGET_S = 42.0
@@ -50,9 +55,9 @@ def _public_question(q) -> dict:
     }
 
 
-def build_start_response(session: Session) -> dict:
+def build_start_response(session: Session, quota: dict | None = None) -> dict:
     """POST /quiz/start 的 data 部分（不含 answerKey / explanation / knowledgePoint）。"""
-    return {
+    data = {
         "sessionId": session.sessionId,
         "status": session.status,
         "actualCount": session.actualCount,
@@ -60,6 +65,9 @@ def build_start_response(session: Session) -> dict:
         "questions": [_public_question(q) for q in session.questions],
         "disclaimer": None,
     }
+    if quota is not None:
+        data["quota"] = quota
+    return data
 
 
 def _classify_exception(exc: Exception) -> tuple[str, str, str, bool]:
@@ -85,8 +93,13 @@ async def start_quiz(
     settings = get_settings()
 
     existing = await store.find_by_request_id(openid, req.requestId)
-    if existing is not None and existing.status in ("ready", "completed", "reported"):
-        return build_start_response(existing)
+    if existing is not None:
+        if existing.status in ("ready", "completed", "reported"):
+            return build_start_response(existing, quota=await get_quota(store, openid))
+        if existing.status == "generating":
+            raise AppError(RATE_LIMITED, "正在生成中，请稍候", retryable=True, http_status=429)
+        # failed：释放 requestId 后重新生成（失败不占额度）
+        await store.delete(existing.sessionId)
 
     now = datetime.now(UTC)
     session = Session(
@@ -102,7 +115,18 @@ async def start_quiz(
         createdAt=now,
         updatedAt=now,
     )
-    await store.create(session)
+    day_start, day_end = beijing_day_bounds(now)
+    stale_before = now - timedelta(seconds=settings.GENERATING_STALE_SECONDS)
+    try:
+        used_after = await store.reserve_generation(
+            openid, session, day_start, day_end, stale_before, settings.DAILY_GROUP_LIMIT
+        )
+    except IntegrityError:
+        existing = await store.find_by_request_id(openid, req.requestId)
+        if existing is not None and existing.status in ("ready", "completed", "reported"):
+            return build_start_response(existing, quota=await get_quota(store, openid))
+        raise AppError(RATE_LIMITED, "正在生成中，请稍候", retryable=True, http_status=429) from None
+    quota = compute_quota(used_after, settings.DAILY_GROUP_LIMIT, now)
 
     payload = {"topic": topic, "count": req.count, "difficulty": DIFFICULTY_LABELS[req.difficulty]}
     deadline = time.monotonic() + TOTAL_BUDGET_S
@@ -157,7 +181,7 @@ async def start_quiz(
         session.usage = _add_usage(session.usage, usage)
         await store.save(session)
         await _log_attempt(store, session, openid, attempt, started, usage, "ok", None, latency_ms)
-        return build_start_response(session)
+        return build_start_response(session, quota=quota)
 
     session.status = "failed"
     session.failure = Failure(stage="generate", code=last_code, message=last_message)
