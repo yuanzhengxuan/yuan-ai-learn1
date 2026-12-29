@@ -16,7 +16,7 @@ cd server
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env    # 编辑 .env：填入 DEEPSEEK_API_KEY（必需）；AppID 未就绪时保持 DEV_FAKE_OPENID
+copy .env.example .env    # 编辑 .env：填入 DEEPSEEK_API_KEY、WX_APPID、WX_APPSECRET；无 AppID 时仅 dev 可用 DEV_FAKE_OPENID
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -65,7 +65,7 @@ cd server
 
 ## 配置与安全
 
-- `server/.env` 保存密钥（`DEEPSEEK_API_KEY` / `WX_APPID` / `WX_APPSECRET` / `JWT_SECRET`），已在 `.gitignore` 中忽略，**不要提交**；`.env.example` 仅保留字段名。
+- `server/.env` 保存密钥（`DEEPSEEK_API_KEY` / `WX_APPID` / `WX_APPSECRET` / `JWT_SECRET`），已在 `.gitignore` 中忽略，**不要提交**；可提交的 `server/.env.example` 仅含空凭据字段与配置说明。
 - `ENV=prod` 时禁用 `DEV_FAKE_OPENID`，登录走微信 `jscode2session`。
 - 页内不显示 AI 免责声明（产品决策）；提审前按《人工智能生成合成内容标识办法》统一处理标识。
 - 本轮不涉及部署（服务器 / 域名 / HTTPS / 提审后置）。
