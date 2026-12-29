@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import get_current_openid, get_store
-from app.domain.errors import FORBIDDEN, NOT_FOUND, AppError
+from app.domain.errors import FORBIDDEN, INVALID_INPUT, NOT_FOUND, AppError
 from app.schemas.session import Session
 from app.storage.base import SessionStore
 
@@ -50,6 +50,20 @@ def serialize_session(session: Session) -> dict:
     if session.report is not None:
         data["report"] = session.report.model_dump(mode="json")
     return data
+
+
+@router.get("")
+async def list_sessions(
+    openid: Annotated[str, Depends(get_current_openid)],
+    store: Annotated[SessionStore, Depends(get_store)],
+    limit: int = Query(default=20, ge=1, le=50),
+    cursor: str | None = None,
+) -> dict:
+    try:
+        items, next_cursor = await store.list_reported(openid, limit, cursor)
+    except ValueError:
+        raise AppError(INVALID_INPUT, "分页参数不合法", http_status=400) from None
+    return {"ok": True, "data": {"items": items, "nextCursor": next_cursor}}
 
 
 @router.get("/{session_id}")

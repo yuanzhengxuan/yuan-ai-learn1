@@ -23,6 +23,7 @@ from app.db.models import (
     User,
 )
 from app.domain.errors import QUOTA_EXCEEDED, AppError
+from app.domain.pagination import decode_cursor, encode_cursor
 from app.schemas.session import (
     AiCallLog,
     Answer,
@@ -51,6 +52,10 @@ def _aware(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
     return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+
+
+def _iso_z(dt: datetime) -> str:
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 class MySqlStore:
@@ -522,3 +527,110 @@ class MySqlStore:
                 "correctAnswers": correct_answers,
                 "wrongCount": wrong_count,
             }
+
+    # ---------- 学习记录列表 ----------
+    async def list_reported(self, openid: str, limit: int, cursor: str | None) -> tuple[list[dict], str | None]:
+        limit = max(1, min(int(limit), 50))
+        async with self.sessionmaker() as db:
+            finished_expr = func.coalesce(SessionModel.report_generated_at, SessionModel.created_at)
+            stmt = (
+                select(
+                    SessionModel.session_id,
+                    SessionModel.topic,
+                    SessionModel.difficulty,
+                    SessionModel.actual_count,
+                    SessionModel.id,
+                    ReportModel.correct_count,
+                    ReportModel.score_pct,
+                    ReportModel.duration_ms,
+                    finished_expr.label("finished_at"),
+                )
+                .join(ReportModel, ReportModel.session_id == SessionModel.session_id)
+                .join(User, User.user_id == SessionModel.user_id)
+                .where(User.openid == openid, SessionModel.status == "reported")
+            )
+            if cursor:
+                micros, row_id = decode_cursor(cursor)
+                cursor_dt = datetime.fromtimestamp(micros / 1_000_000, tz=UTC).replace(tzinfo=None)
+                stmt = stmt.where(
+                    or_(
+                        finished_expr < cursor_dt,
+                        and_(finished_expr == cursor_dt, SessionModel.id < row_id),
+                    )
+                )
+            stmt = stmt.order_by(finished_expr.desc(), SessionModel.id.desc()).limit(limit + 1)
+            rows = list((await db.execute(stmt)).all())
+            has_more = len(rows) > limit
+            rows = rows[:limit]
+            items = [
+                {
+                    "sessionId": r.session_id,
+                    "topic": r.topic,
+                    "difficulty": r.difficulty,
+                    "total": r.actual_count,
+                    "correctCount": r.correct_count,
+                    "scorePct": r.score_pct,
+                    "durationMs": r.duration_ms,
+                    "finishedAt": _iso_z(_aware(r.finished_at)),
+                }
+                for r in rows
+            ]
+            next_cursor = None
+            if has_more and rows:
+                last = rows[-1]
+                next_cursor = encode_cursor(_aware(last.finished_at), last.id)
+            return items, next_cursor
+
+    # ---------- 学习分析：趋势 / 薄弱点 ----------
+    async def get_trend(self, openid: str, limit: int = 8) -> list[dict]:
+        async with self.sessionmaker() as db:
+            finished_expr = func.coalesce(SessionModel.report_generated_at, SessionModel.created_at)
+            stmt = (
+                select(
+                    SessionModel.session_id,
+                    SessionModel.id,
+                    ReportModel.score_pct,
+                    finished_expr.label("finished_at"),
+                )
+                .join(ReportModel, ReportModel.session_id == SessionModel.session_id)
+                .join(User, User.user_id == SessionModel.user_id)
+                .where(User.openid == openid, SessionModel.status == "reported")
+                .order_by(finished_expr.desc(), SessionModel.id.desc())
+                .limit(limit)
+            )
+            rows = list((await db.execute(stmt)).all())
+            rows.reverse()
+            return [
+                {
+                    "sessionId": r.session_id,
+                    "scorePct": r.score_pct,
+                    "finishedAt": _iso_z(_aware(r.finished_at)),
+                }
+                for r in rows
+            ]
+
+    async def get_weak_points(self, openid: str, limit: int = 5) -> list[dict]:
+        async with self.sessionmaker() as db:
+            stmt = (
+                select(QuestionModel.knowledge_point, func.count().label("cnt"))
+                .select_from(AnswerModel)
+                .join(
+                    QuestionModel,
+                    and_(
+                        AnswerModel.session_id == QuestionModel.session_id,
+                        AnswerModel.question_id == QuestionModel.question_id,
+                    ),
+                )
+                .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                .join(User, User.user_id == SessionModel.user_id)
+                .where(
+                    User.openid == openid,
+                    AnswerModel.correct.is_(False),
+                    QuestionModel.knowledge_point != "",
+                )
+                .group_by(QuestionModel.knowledge_point)
+                .order_by(func.count().desc(), QuestionModel.knowledge_point.asc())
+                .limit(limit)
+            )
+            rows = (await db.execute(stmt)).all()
+            return [{"knowledgePoint": r.knowledge_point, "wrongCount": int(r.cnt)} for r in rows]
