@@ -1,4 +1,4 @@
-import { Button, Text, View } from '@tarojs/components'
+﻿import { Button, Text, View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
@@ -6,7 +6,6 @@ import Mascot from '../../components/Mascot'
 import { getStats } from '../../services/api'
 import type { StatsData } from '../../types/api'
 import { buildTrendChartSvg, svgToDataUri } from '../../utils/chart'
-import { formatDay, mmss } from '../../utils/format'
 import RetrainSheet from '../../components/RetrainSheet'
 import './index.scss'
 
@@ -154,6 +153,4 @@ export default function Analysis() {
   )
 }
 
-// 保留导入引用，避免 lint 未使用告警
-void formatDay
-void mmss
+
