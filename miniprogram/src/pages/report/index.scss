@@ -17,6 +17,11 @@
   text-align: center;
 }
 
+/* 报告页顶部磁带卡片：给「通关/再练」印章（top:-28px）留出空间，避免顶到导航栏胶囊 */
+.report-hd {
+  margin-top: 26px;
+}
+
 .weak-flow {
   margin-top: 8px;
 }
