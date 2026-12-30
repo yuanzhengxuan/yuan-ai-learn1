@@ -2,14 +2,14 @@
   "miniprogramRoot": "dist/",
   "projectname": "miniprogram",
   "description": "AI 知识闯关学习小程序（M0）",
-  "appid": "touristappid",
+  "appid": "wx8f623b9983197c89",
   "setting": {
     "urlCheck": true,
     "es6": false,
     "enhance": false,
     "compileHotReLoad": false,
     "postcss": false,
-    "minified": false,
+    "minified": true,
     "compileWorklet": false,
     "uglifyFileName": false,
     "uploadWithSourceMap": true,
@@ -33,5 +33,6 @@
     "ignore": [],
     "include": []
   },
-  "editorSetting": {}
+  "editorSetting": {},
+  "isGameTourist": false
 }

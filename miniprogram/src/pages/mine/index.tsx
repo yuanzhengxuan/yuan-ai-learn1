@@ -3,8 +3,9 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
 import Mascot from '../../components/Mascot'
-import { getMe } from '../../services/api'
+import { getMe, listSessions } from '../../services/api'
 import type { MeData } from '../../types/api'
+import { buildEmptyComicSvg, buildStackComicSvg, svgToDataUri } from '../../utils/comic'
 import { iconUri } from '../../utils/iconUri'
 import './index.scss'
 
@@ -16,13 +17,27 @@ const MENU = [
 
 export default function Mine() {
   const [me, setMe] = useState<MeData | null>(null)
+  const [comicUri, setComicUri] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const load = async () => {
     setError('')
     try {
-      setMe(await getMe())
+      const data = await getMe()
+      setMe(data)
+      // 底部漫画：有闯关记录时展示档案堆叠卡（最近 3 个主题），否则展示空态插画
+      if (data.stats.totalSessions > 0) {
+        try {
+          const recent = await listSessions(3)
+          const labels = Array.from(new Set(recent.items.map((it) => it.topic)))
+          setComicUri(svgToDataUri(buildStackComicSvg(labels)))
+        } catch {
+          setComicUri(svgToDataUri(buildStackComicSvg([])))
+        }
+      } else {
+        setComicUri(svgToDataUri(buildEmptyComicSvg()))
+      }
     } catch (e) {
       setError((e as Error).message || '加载失败，请重试')
     } finally {
@@ -101,6 +116,7 @@ export default function Mine() {
         ) : null}
 
         <View className="mine-comic">
+          {comicUri ? <View className="mine-comic__img" style={{ backgroundImage: comicUri }} /> : null}
           <Text className="center small muted">
             {(me?.stats.totalSessions ?? 0) > 0
               ? `${me?.stats.totalSessions} 次闯关 · 让档案继续厚起来`

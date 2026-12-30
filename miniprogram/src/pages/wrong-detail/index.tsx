@@ -91,11 +91,9 @@ export default function WrongDetail() {
           {data.options.map((o) => {
             const isWrongPick = o.key === data.selectedKey && !data.correct
             const isCorrect = o.key === data.correctKey
+            const state = isWrongPick ? ' opt--wrong' : isCorrect ? ' opt--correct' : ' opt--dim'
             return (
-              <View
-                key={o.key}
-                className={`opt is-locked${isWrongPick ? ' is-wrong' : isCorrect ? ' is-correct' : ' is-dim'}`}
-              >
+              <View key={o.key} className={`opt${state}`}>
                 <Text className="opt__key">{o.key}</Text>
                 <Text className="opt__txt">{o.text}</Text>
                 {isWrongPick ? <Text className="opt__mk">✕</Text> : null}
