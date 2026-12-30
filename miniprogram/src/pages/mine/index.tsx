@@ -1,4 +1,4 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Button, Image, Text, View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
@@ -18,11 +18,14 @@ export default function Mine() {
   const [me, setMe] = useState<MeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [avatarFailed, setAvatarFailed] = useState(false)
 
   const load = async () => {
     setError('')
     try {
-      setMe(await getMe())
+      const data = await getMe()
+      setMe(data)
+      setAvatarFailed(false)
     } catch (e) {
       setError((e as Error).message || '加载失败，请重试')
     } finally {
@@ -39,13 +42,24 @@ export default function Mine() {
   }
 
   const wrongCount = me?.stats.wrongCount ?? 0
+  const avatarUrl = me?.user.avatarUrl || ''
+  const showAvatar = !!avatarUrl && !avatarFailed
 
   return (
     <View className="mine-page">
       <View className="mine-body">
         <View className="row">
           <View className="avatar">
-            <Mascot cast="dan" mood="idle" size="xs" />
+            {showAvatar ? (
+              <Image
+                className="avatar__img"
+                src={avatarUrl}
+                mode="aspectFill"
+                onError={() => setAvatarFailed(true)}
+              />
+            ) : (
+              <Mascot cast="dan" mood="idle" size="xs" />
+            )}
           </View>
           <View className="row__main">
             <View className="row__t mine-user__t">{me?.user.nickname || '微信用户'}</View>
