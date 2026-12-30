@@ -73,10 +73,14 @@ async function rawRequest<T>(path: string, options: RequestOptions = {}): Promis
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { auth = true } = options
+  // 首次进入页面时本地可能还没有 token：先静默登录，避免先发一次 401 探测
+  if (auth && !getToken()) {
+    await login()
+  }
   try {
     return await rawRequest<T>(path, options)
   } catch (err) {
-    // 401 静默重新登录并重试 1 次
+    // 401 静默重新登录并重试 1 次（token 过期 / 失效）
     if (auth && err instanceof ApiError && err.code === 'UNAUTHORIZED') {
       await login()
       return await rawRequest<T>(path, options)
@@ -85,7 +89,18 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 }
 
+let loginPromise: Promise<LoginData> | null = null
+
 export async function login(): Promise<LoginData> {
+  // 并发去重：多个请求同时发现无 token / 401 时只发起一次登录
+  if (loginPromise) return loginPromise
+  loginPromise = doLogin().finally(() => {
+    loginPromise = null
+  })
+  return loginPromise
+}
+
+async function doLogin(): Promise<LoginData> {
   // H5 预览环境没有微信登录能力，直接用 dev code；小程序端走 Taro.login()
   let code = 'dev-code'
   if (Taro.getEnv() !== Taro.ENV_TYPE.WEB) {
