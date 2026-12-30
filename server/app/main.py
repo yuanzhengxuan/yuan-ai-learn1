@@ -1,5 +1,9 @@
-"""FastAPI 入口：注册路由 / 全局异常处理（统一响应信封）。"""
+"""FastAPI 入口：注册路由 / 全局异常处理 / 请求日志中间件（统一响应信封）。"""
 
+import json
+import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -15,6 +19,13 @@ from app.llm.chains import run_quiz_chain, run_report_chain
 from app.storage.mysql_store import MySqlStore
 
 API_PREFIX = "/api/v1"
+
+request_logger = logging.getLogger("app.request")
+error_logger = logging.getLogger("app.error")
+
+
+def _rid(request: Request) -> str:
+    return getattr(request.state, "request_id", "")
 
 
 @asynccontextmanager
@@ -42,28 +53,84 @@ if get_settings().ENV == "dev":
     )
 
 
+@app.middleware("http")
+async def request_logging_middleware(request: Request, call_next):
+    """最小可观测性（方案 §4.4.0 / §4.10）：每个请求一行 JSON 日志 + X-Request-Id 透传。"""
+    rid = request.headers.get("x-request-id") or uuid.uuid4().hex
+    request.state.request_id = rid
+    started = time.monotonic()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        response.headers["X-Request-Id"] = rid
+    finally:
+        request_logger.info(
+            json.dumps(
+                {
+                    "requestId": rid,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": status,
+                    "latencyMs": int((time.monotonic() - started) * 1000),
+                },
+                ensure_ascii=False,
+            )
+        )
+    return response
+
+
 @app.exception_handler(AppError)
-async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.http_status,
-        content={"ok": False, "error": {"code": exc.code, "message": exc.message, "retryable": exc.retryable}},
+        content={
+            "ok": False,
+            "error": {
+                "code": exc.code,
+                "message": exc.message,
+                "retryable": exc.retryable,
+                "requestId": _rid(request),
+            },
+        },
     )
 
 
 @app.exception_handler(RequestValidationError)
-async def validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     return JSONResponse(
         status_code=400,
-        content={"ok": False, "error": {"code": INVALID_INPUT, "message": "请求参数不合法", "retryable": False}},
+        content={
+            "ok": False,
+            "error": {
+                "code": INVALID_INPUT,
+                "message": "请求参数不合法",
+                "retryable": False,
+                "requestId": _rid(request),
+            },
+        },
     )
 
 
 @app.exception_handler(Exception)
-async def unhandled_error_handler(_: Request, exc: Exception) -> JSONResponse:
-    # M0 最小可观测性：不向前端泄漏内部细节
+async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    # M0 最小可观测性：不向前端泄漏内部细节；错误信封带 requestId 便于对日志排查
+    error_logger.error(
+        "unhandled error",
+        extra={"requestId": _rid(request), "path": request.url.path, "errorType": type(exc).__name__},
+        exc_info=exc,
+    )
     return JSONResponse(
         status_code=500,
-        content={"ok": False, "error": {"code": INTERNAL, "message": "服务开小差了，请稍后再试", "retryable": True}},
+        content={
+            "ok": False,
+            "error": {
+                "code": INTERNAL,
+                "message": "服务开小差了，请稍后再试",
+                "retryable": True,
+                "requestId": _rid(request),
+            },
+        },
     )
 
 

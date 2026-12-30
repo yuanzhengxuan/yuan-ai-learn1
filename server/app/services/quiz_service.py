@@ -137,7 +137,15 @@ async def start_quiz(
     stale_before = now - timedelta(seconds=settings.GENERATING_STALE_SECONDS)
     try:
         used_after = await store.reserve_generation(
-            openid, session, day_start, day_end, stale_before, settings.DAILY_GROUP_LIMIT
+            openid,
+            session,
+            day_start,
+            day_end,
+            stale_before,
+            settings.DAILY_GROUP_LIMIT,
+            hourly_since=now - timedelta(hours=1),
+            hourly_limit=settings.HOURLY_LIMIT_PER_OPENID,
+            daily_session_cap=settings.DAILY_SESSION_CAP,
         )
     except IntegrityError:
         existing = await store.find_by_request_id(openid, req.requestId)

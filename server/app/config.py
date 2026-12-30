@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     DAILY_GROUP_LIMIT: int = 3
     GENERATING_STALE_SECONDS: int = 300
 
+    # 运维保护开关（非产品额度，方案 §4.10）
+    HOURLY_LIMIT_PER_OPENID: int = 10
+    DAILY_SESSION_CAP: int = 50
+
 
 @lru_cache
 def get_settings() -> Settings:

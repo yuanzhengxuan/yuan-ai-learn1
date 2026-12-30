@@ -23,7 +23,7 @@ from app.db.models import (
     ShareSnapshotModel,
     User,
 )
-from app.domain.errors import QUOTA_EXCEEDED, AppError
+from app.domain.errors import QUOTA_EXCEEDED, RATE_LIMITED, AppError
 from app.domain.pagination import decode_cursor, encode_cursor
 from app.schemas.session import (
     AiCallLog,
@@ -370,6 +370,34 @@ class MySqlStore:
 
     # ---------- 额度（每日 3 组） ----------
     @staticmethod
+    async def _count_active(
+        db: AsyncSession,
+        start: datetime,
+        end: datetime,
+        stale_before: datetime,
+        user_id: str | None = None,
+    ) -> int:
+        """统计 [start, end) 内"占用中"的会话数（ready/completed/reported + 未过期的 generating）。
+
+        user_id 为 None 时统计全局（用于运维日上限）。
+        """
+        conds = [SessionModel.created_at >= start, SessionModel.created_at < end]
+        if user_id is not None:
+            conds.append(SessionModel.user_id == user_id)
+        stmt = (
+            select(func.count())
+            .select_from(SessionModel)
+            .where(
+                *conds,
+                or_(
+                    SessionModel.status.in_(["ready", "completed", "reported"]),
+                    and_(SessionModel.status == "generating", SessionModel.created_at >= stale_before),
+                ),
+            )
+        )
+        return int((await db.execute(stmt)).scalar() or 0)
+
+    @staticmethod
     async def _count_used(
         db: AsyncSession,
         user_id: str,
@@ -437,9 +465,15 @@ class MySqlStore:
         day_end: datetime,
         stale_before: datetime,
         limit: int,
+        *,
+        hourly_since: datetime | None = None,
+        hourly_limit: int | None = None,
+        daily_session_cap: int | None = None,
     ) -> int:
-        """事务内锁用户行 → 统计当日占用 → 超额抛 QUOTA_EXCEEDED → 插入 generating 会话（预占）。
+        """事务内锁用户行 → 统计占用 → 逐层拦截 → 插入 generating 会话（预占）。
 
+        拦截顺序：每日业务额度（QUOTA_EXCEEDED）→ 单 openid 每小时上限（RATE_LIMITED）→ 全局每日上限（RATE_LIMITED）。
+        hourly_since / hourly_limit / daily_session_cap 传 None 时跳过对应检查（兼容直调）。
         返回预占后的当日已用组数（used + 1）。
         """
         async with self.sessionmaker() as db:
@@ -458,6 +492,28 @@ class MySqlStore:
                         retryable=False,
                         http_status=429,
                     )
+                if hourly_since is not None and hourly_limit is not None:
+                    hour_used = await self._count_active(
+                        db, _naive(hourly_since), now, _naive(stale_before), user_id=user.user_id
+                    )
+                    if hour_used >= hourly_limit:
+                        raise AppError(
+                            RATE_LIMITED,
+                            "操作太频繁啦，休息一下稍后再试",
+                            retryable=True,
+                            http_status=429,
+                        )
+                if daily_session_cap is not None:
+                    cap_used = await self._count_active(
+                        db, _naive(day_start), _naive(day_end), _naive(stale_before)
+                    )
+                    if cap_used >= daily_session_cap:
+                        raise AppError(
+                            RATE_LIMITED,
+                            "今日生成任务已达上限，请稍后再试",
+                            retryable=True,
+                            http_status=429,
+                        )
                 row = SessionModel(
                     session_id=session.sessionId,
                     user_id=user.user_id,
