@@ -9,7 +9,6 @@ import type { Difficulty, QuotaInfo } from '../../types/api'
 import { getDraft, getDraftConfig, getToken, setDraft, setDraftConfig } from '../../utils/storage'
 import './index.scss'
 
-const SUGGESTIONS = ['TCP 三次握手', '教资·皮亚杰认知发展', '光合作用的暗反应']
 const MAX_LEN = 500
 const HAS_TEXT_RE = /[A-Za-z0-9\u4e00-\u9fff]/
 
@@ -164,17 +163,6 @@ export default function Index() {
             <View className={`chip${count === 10 ? ' chip--on' : ''}`} onClick={() => setCount(10)}>
               10 题
             </View>
-          </View>
-        </View>
-
-        <View>
-          <Text className="lbl lbl--auto">没想好？试试：</Text>
-          <View className="flow flow--suggest">
-            {SUGGESTIONS.map((s) => (
-              <View key={s} className="chip chip--ghost" onClick={() => onInput(s)}>
-                {s}
-              </View>
-            ))}
           </View>
         </View>
 

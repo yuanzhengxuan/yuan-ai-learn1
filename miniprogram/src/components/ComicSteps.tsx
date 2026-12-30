@@ -24,7 +24,8 @@ function cap(x: number, y: number, w: number, t: string): string {
 }
 
 function buildStepsSvg(): string {
-  let out = '<svg viewBox="0 0 330 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+  // 第 3 格面板右边界到 336（含描边 337.25），viewBox 宽 338 才能完整显示右边框
+  let out = '<svg viewBox="0 0 338 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
   const caps = ['① 写一句', '② AI 出题', '③ 开始闯关']
   ;[0, 120, 240].forEach((x, i) => {
     out += `<g><rect x="${x}" y="0" width="96" height="84" rx="14" fill="#fff" stroke="${INK}" stroke-width="2.5"/><g clip-path="url(#cp${i})">`
