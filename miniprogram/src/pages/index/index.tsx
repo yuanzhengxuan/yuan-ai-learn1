@@ -1,11 +1,11 @@
 import { Button, Text, Textarea, View } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 
 import ComicSteps from '../../components/ComicSteps'
 import Mascot from '../../components/Mascot'
 import { ApiError, getMe, login } from '../../services/api'
-import type { Difficulty, QuotaInfo } from '../../types/api'
+import type { Difficulty } from '../../types/api'
 import { getDraft, getDraftConfig, getToken, setDraft, setDraftConfig } from '../../utils/storage'
 import './index.scss'
 
@@ -32,21 +32,6 @@ export default function Index() {
   const [count, setCount] = useState<5 | 10>(5)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [quota, setQuota] = useState<QuotaInfo | null>(null)
-
-  const refreshQuota = async () => {
-    if (!getToken()) return
-    try {
-      const me = await getMe()
-      setQuota(me.quota)
-    } catch {
-      // 额度展示失败不影响主流程
-    }
-  }
-
-  useDidShow(() => {
-    refreshQuota()
-  })
 
   useEffect(() => {
     const draft = getDraft() || getDraftConfig()?.topic || ''
@@ -82,7 +67,6 @@ export default function Index() {
       const me = await getMe()
       if (me.quota.remaining <= 0) {
         Taro.showToast({ title: `今日 ${me.quota.limit} 组额度已用完，明天再来`, icon: 'none' })
-        setQuota(me.quota)
         return
       }
       setDraft(trimmed)
@@ -91,7 +75,6 @@ export default function Index() {
     } catch (e) {
       if (e instanceof ApiError && e.code === 'QUOTA_EXCEEDED') {
         Taro.showToast({ title: e.message, icon: 'none' })
-        refreshQuota()
         return
       }
       Taro.showToast({ title: (e as Error).message || '登录开小差了，请重试', icon: 'none' })
@@ -178,11 +161,6 @@ export default function Index() {
           >
             {loading ? '开闯中…' : '开始闯关'}
           </Button>
-          {!hasError && (
-            <Text className="center small muted">
-              免登录 · 今日剩余 {quota ? quota.remaining : 3} / {quota ? quota.limit : 3} 组
-            </Text>
-          )}
         </View>
       </View>
     </View>

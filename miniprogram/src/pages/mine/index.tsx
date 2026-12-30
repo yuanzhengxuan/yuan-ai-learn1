@@ -39,7 +39,6 @@ export default function Mine() {
   }
 
   const wrongCount = me?.stats.wrongCount ?? 0
-  const quota = me?.quota
 
   return (
     <View className="mine-page">
@@ -99,12 +98,6 @@ export default function Mine() {
             </View>
           </>
         ) : null}
-
-        <View className="mine-foot">
-          <Text className="center small muted">
-            今日剩余 {quota ? quota.remaining : 3} / {quota ? quota.limit : 3} 组
-          </Text>
-        </View>
       </View>
     </View>
   )
