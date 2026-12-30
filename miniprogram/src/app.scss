@@ -788,13 +788,6 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
   font-weight: 800;
 }
 
-.mine-comic {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 /* H5：原生 tabBar 为 fixed 浮层（50px），由 app.ts 给 body 加 env-web，tab 页用 --tabbar-h 避让 */
 body.env-web {
   --tabbar-h: 50px;

@@ -3,7 +3,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
 import Mascot from '../../components/Mascot'
-import { getMe, listSessions } from '../../services/api'
+import { getMe } from '../../services/api'
 import type { MeData } from '../../types/api'
 import { iconUri } from '../../utils/iconUri'
 import './index.scss'
@@ -14,30 +14,15 @@ const MENU = [
   { icon: 'erase', title: '错题本', sub: '答错自动收录，按主题查看', bg: 'var(--red-l)', url: '/pages/wrongbook/index' }
 ]
 
-const BOOK_COLORS = ['#DCE7FF', '#D8F3E2', '#FFE3DC']
-
 export default function Mine() {
   const [me, setMe] = useState<MeData | null>(null)
-  const [recentTopics, setRecentTopics] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const load = async () => {
     setError('')
     try {
-      const data = await getMe()
-      setMe(data)
-      // 底部漫画：有闯关记录时展示档案堆叠卡（最近 3 个主题），否则展示空态
-      if (data.stats.totalSessions > 0) {
-        try {
-          const recent = await listSessions(3)
-          setRecentTopics(Array.from(new Set(recent.items.map((it) => it.topic))))
-        } catch {
-          setRecentTopics([])
-        }
-      } else {
-        setRecentTopics([])
-      }
+      setMe(await getMe())
     } catch (e) {
       setError((e as Error).message || '加载失败，请重试')
     } finally {
@@ -55,8 +40,6 @@ export default function Mine() {
 
   const wrongCount = me?.stats.wrongCount ?? 0
   const quota = me?.quota
-  const hasRecords = (me?.stats.totalSessions ?? 0) > 0
-  const labels = recentTopics.length ? recentTopics.slice(0, 3) : []
 
   return (
     <View className="mine-page">
@@ -117,42 +100,7 @@ export default function Mine() {
           </>
         ) : null}
 
-        <View className="mine-comic">
-          {hasRecords && labels.length > 0 ? (
-            <View className="mcomic">
-              <View className="mcomic__books">
-                {labels.map((t, i) => (
-                  <View
-                    key={`${t}-${i}`}
-                    className="mcomic__book"
-                    style={{ background: BOOK_COLORS[i] || BOOK_COLORS[0], width: `${94 - i * 6}%`, bottom: `${i * 38}rpx` }}
-                  >
-                    <View className="mcomic__spine" />
-                    <Text className="mcomic__book-t">{t}</Text>
-                  </View>
-                ))}
-              </View>
-              <View className="mcomic__egg">
-                <Mascot cast="dan" mood="cheer" size="xs" />
-              </View>
-              <View className="mcomic__bubble">
-                <Text className="mcomic__bt">档案越来越厚啦</Text>
-                <Text className="mcomic__bs">每闯一关，就多一本</Text>
-                <View className="mcomic__tail" />
-              </View>
-            </View>
-          ) : (
-            <View className="mcomic mcomic--empty">
-              <View className="mcomic__paper" />
-              <Text className="mcomic__sfx">空空如也</Text>
-              <View className="mcomic__egg mcomic__egg--right">
-                <Mascot cast="dan" mood="shrug" size="xs" />
-              </View>
-            </View>
-          )}
-          <Text className="center small muted">
-            {hasRecords ? `${me?.stats.totalSessions} 次闯关 · 让档案继续厚起来` : '闯第一关，让档案厚起来'}
-          </Text>
+        <View className="mine-foot">
           <Text className="center small muted">
             今日剩余 {quota ? quota.remaining : 3} / {quota ? quota.limit : 3} 组
           </Text>
