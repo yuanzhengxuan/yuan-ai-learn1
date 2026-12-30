@@ -1,4 +1,4 @@
-/* 全局设计令牌与共用组件（严格对齐 comic v0.7 proto.css；designWidth=375，1px 设计稿 = 2rpx） */
+﻿/* 全局设计令牌与共用组件（严格对齐 comic v0.7 proto.css；designWidth=375，1px 设计稿 = 2rpx） */
 page, body {
   --paper: #FFF8E7;
   --paper-2: #F6EBD3;
@@ -794,14 +794,9 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
   flex-direction: column;
   gap: 8px;
 }
-.mine-comic__img {
-  width: 100%;
-  height: 236rpx;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-}
 
 /* H5：原生 tabBar 为 fixed 浮层（50px），由 app.ts 给 body 加 env-web，tab 页用 --tabbar-h 避让 */
 body.env-web {
   --tabbar-h: 50px;
 }
+

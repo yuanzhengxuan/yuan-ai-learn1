@@ -1,16 +1,144 @@
-.mine-page {
-  min-height: 100vh;
-  background: var(--paper);
-}
-
-.mine-body {
+/* 「我的」页底部漫画（按原型 M1-04：档案堆叠卡 + 阿蛋 + 黄色气泡；View 组合实现，px 与全站一致） */
+.mine-comic {
+  margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: calc(100vh - var(--tabbar-h, 0px));
-  padding: 14px 16px 20px;
+  gap: 8px;
 }
 
-.mine-user__t {
-  font-size: 17px;
+.mcomic {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.mcomic__books {
+  position: absolute;
+  left: 11px;
+  bottom: 7px;
+  width: 140px;
+  height: 70px;
+}
+
+.mcomic__book {
+  position: absolute;
+  left: 0;
+  height: 19px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  padding-left: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.mcomic__spine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 100%;
+  background: var(--ink);
+  opacity: 0.85;
+}
+
+.mcomic__book-t {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mcomic__egg {
+  position: absolute;
+  left: 15px;
+  bottom: 62px;
+}
+
+.mcomic__egg--right {
+  left: auto;
+  right: 15px;
+  bottom: 10px;
+}
+
+.mcomic__bubble {
+  position: absolute;
+  right: 9px;
+  top: 18px;
+  width: 200px;
+  background: #FFF4C7;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mcomic__tail {
+  position: absolute;
+  left: -7px;
+  bottom: 6px;
+  width: 10px;
+  height: 10px;
+  background: #FFF4C7;
+  border-left: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+.mcomic__bt {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.mcomic__bs {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* 空态：便签纸 + 阿蛋耸肩 + 拟声词 */
+.mcomic--empty .mcomic__paper {
+  position: absolute;
+  left: 20px;
+  top: 22px;
+  width: 65px;
+  height: 76px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  transform: rotate(-7deg);
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 14px,
+    #D9CFB8 14px,
+    #D9CFB8 15px,
+    transparent 15px
+  );
+  background-size: 100% 23px;
+}
+
+.mcomic__sfx {
+  position: absolute;
+  left: 100px;
+  top: 20px;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--blue);
+  transform: rotate(-8deg);
+  text-shadow:
+    -1.5px 0 var(--ink),
+    1.5px 0 var(--ink),
+    0 -1.5px var(--ink),
+    0 1.5px var(--ink);
 }
