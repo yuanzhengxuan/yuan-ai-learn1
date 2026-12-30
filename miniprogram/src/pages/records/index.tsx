@@ -1,5 +1,5 @@
 import { Button, Text, View } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro, { useDidShow, useReachBottom } from '@tarojs/taro'
 import { useState } from 'react'
 
 import Mascot from '../../components/Mascot'
@@ -31,6 +31,13 @@ export default function Records() {
 
   useDidShow(() => {
     loadFirst()
+  })
+
+  // 原型 M1-05：上滑加载更早的记录
+  useReachBottom(() => {
+    if (nextCursor && !loadingMore) {
+      loadMore()
+    }
   })
 
   const loadMore = async () => {
@@ -125,11 +132,11 @@ export default function Records() {
           })}
         </View>
         {nextCursor ? (
-          <Button className="btn btn--block" loading={loadingMore} onClick={loadMore}>
-            上滑加载更早的记录
-          </Button>
+          <Text className="small muted center">
+            {loadingMore ? '加载中…' : '上滑加载更早的记录'}
+          </Text>
         ) : (
-          <Text className="small muted center">没有更早的记录啦</Text>
+          <Text className="small muted center">没有更早的记录啦 · 点任意一条看完整报告</Text>
         )}
       </View>
     </View>

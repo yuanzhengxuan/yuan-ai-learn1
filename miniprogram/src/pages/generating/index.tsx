@@ -174,6 +174,7 @@ export default function Generating() {
           <Button className="btn btn--block" onClick={() => Taro.navigateBack()}>
             取消并返回
           </Button>
+          <Text className="gen-disclaimer">取消后输入内容保留 · 首次使用已静默登录</Text>
         </View>
       </View>
     </View>
