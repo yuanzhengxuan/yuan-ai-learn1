@@ -11,6 +11,10 @@
   padding: 14px 16px 20px;
 }
 
+.wb-body--manage {
+  padding-bottom: 92px;
+}
+
 .wb-center {
   display: flex;
   flex-direction: column;
@@ -52,4 +56,57 @@
 
 .wb-group__arrow--open {
   transform: rotate(90deg);
+}
+
+.wb-head-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wb-manage-line {
+  padding: 0 2px;
+}
+
+.wb-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.wb-item--selected {
+  background: var(--yellow-l);
+}
+
+.wb-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.wb-check--on {
+  color: #fff;
+  background: var(--blue);
+}
+
+.wb-check__mark {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wb-manage-bar {
+  position: fixed;
+  right: 16px;
+  bottom: 14px;
+  left: 16px;
+  z-index: 20;
 }
