@@ -115,7 +115,9 @@ export default function ShareLanding() {
         <View className="hd">
           <View className="rowline">
             <Text className="h3">报告摘要</Text>
-            <Text className="tag tag--ai">AI 总结</Text>
+            <Text className={data.summarySource === 'ai' ? 'tag tag--ai' : 'tag tag--warn'}>
+              {data.summarySource === 'ai' ? 'AI 总结' : '规则生成'}
+            </Text>
           </View>
           <View className="pts">
             {data.summary.map((s, i) => (
