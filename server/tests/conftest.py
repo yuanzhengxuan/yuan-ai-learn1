@@ -1,4 +1,4 @@
-﻿"""pytest 全局夹具：MySQL 测试库（Alembic 迁移 + 每测试清表）。"""
+"""pytest 全局夹具：MySQL 测试库（Alembic 迁移 + 每测试清表）。"""
 
 import asyncio
 import os
@@ -66,6 +66,16 @@ def clean_db(test_db_url):
     yield
 
 
+@pytest.fixture(autouse=True)
+def deterministic_limits(monkeypatch):
+    """开发机的临时额度覆盖不应改变测试断言口径。"""
+    s = get_settings()
+    monkeypatch.setattr(s, "DAILY_GROUP_LIMIT", 3)
+    monkeypatch.setattr(s, "HOURLY_LIMIT_PER_OPENID", 10)
+    monkeypatch.setattr(s, "DAILY_SESSION_CAP", 50)
+    monkeypatch.setattr(s, "GENERATING_STALE_SECONDS", 300)
+
+
 
 
 @pytest.fixture
@@ -81,4 +91,3 @@ def client(test_db_url, monkeypatch):
     c.__enter__()
     yield c
     c.__exit__(None, None, None)
-
