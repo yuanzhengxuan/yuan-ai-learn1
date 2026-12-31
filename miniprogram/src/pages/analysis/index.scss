@@ -19,3 +19,23 @@
   text-align: center;
   gap: 10px;
 }
+
+.chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 128px;
+  margin-top: 8px;
+  text-align: center;
+}
+
+.bar__retrain {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--blue-d);
+  background: var(--blue-l);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}

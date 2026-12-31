@@ -1,4 +1,4 @@
-﻿import { Button, Text, View } from '@tarojs/components'
+import { Button, Text, View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
@@ -14,6 +14,8 @@ export default function Analysis() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [retrainDefaults, setRetrainDefaults] = useState<string[]>([])
+  const [selectedKp, setSelectedKp] = useState<string | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -80,7 +82,19 @@ export default function Analysis() {
   }
 
   const maxWrong = hasWeak ? d.weakPoints[0].wrongCount : 1
-  const chartSvg = buildTrendChartSvg({ values: d.trend.map((t) => t.scorePct) })
+  const knowledgeTrends = d.knowledgeTrends || []
+  const activeKp =
+    selectedKp && knowledgeTrends.some((item) => item.knowledgePoint === selectedKp) ? selectedKp : null
+  const currentTrend = activeKp
+    ? knowledgeTrends.find((item) => item.knowledgePoint === activeKp)?.points || []
+    : d.trend
+  const chartValues = currentTrend.map((point) => point.scorePct)
+  const chartSvg = chartValues.length ? buildTrendChartSvg({ values: chartValues }) : ''
+
+  const openRetrain = (defaults: string[]) => {
+    setRetrainDefaults(defaults)
+    setSheetOpen(true)
+  }
 
   return (
     <View className="ana-page">
@@ -103,9 +117,32 @@ export default function Analysis() {
         <View className="hd">
           <View className="rowline">
             <Text className="h3">正确率趋势</Text>
-            <Text className="small muted">最近 {d.trend.length} 次</Text>
+            <Text className="small muted">
+              {activeKp ? `该知识点最近 ${currentTrend.length} 次` : `最近 ${currentTrend.length} 次`}
+            </Text>
           </View>
-          <View className="chart" style={{ backgroundImage: svgToDataUri(chartSvg) }} />
+          <View className="flow" style={{ marginTop: '8px' }}>
+            <Text
+              className={`chip${activeKp === null ? ' chip--on' : ''}`}
+              onClick={() => setSelectedKp(null)}
+            >
+              总览
+            </Text>
+            {knowledgeTrends.map((item) => (
+              <Text
+                key={item.knowledgePoint}
+                className={`chip${activeKp === item.knowledgePoint ? ' chip--on' : ''}`}
+                onClick={() => setSelectedKp(item.knowledgePoint)}
+              >
+                {item.knowledgePoint}
+              </Text>
+            ))}
+          </View>
+          {chartValues.length ? (
+            <View className="chart" style={{ backgroundImage: svgToDataUri(chartSvg) }} />
+          ) : (
+            <View className="chart-empty small muted">该知识点还没有可统计的已报告练习</View>
+          )}
         </View>
 
         <View className="hd">
@@ -122,6 +159,9 @@ export default function Analysis() {
                     <View className="bar__f" style={{ width: `${Math.round((w.wrongCount / maxWrong) * 100)}%` }} />
                   </View>
                   <Text className="bar__n">{w.wrongCount}</Text>
+                  <Text className="bar__retrain" onClick={() => openRetrain([w.knowledgePoint])}>
+                    再练
+                  </Text>
                 </View>
               ))}
             </View>
@@ -142,15 +182,20 @@ export default function Analysis() {
         <Button
           className={`btn btn--primary btn--block${hasWeak ? '' : ' btn--disabled'}`}
           disabled={!hasWeak}
-          onClick={() => setSheetOpen(true)}
+          onClick={() => openRetrain(hasWeak ? d.weakPoints.slice(0, 2).map((w) => w.knowledgePoint) : [])}
         >
           针对薄弱点再练一套
         </Button>
       </View>
 
-      {sheetOpen && <RetrainSheet weakPoints={d.weakPoints} defaultSelected={d.weakPoints.slice(0, 2).map((w) => w.knowledgePoint)} onClose={() => setSheetOpen(false)} />}
+      {sheetOpen && (
+        <RetrainSheet
+          weakPoints={d.weakPoints}
+          defaultSelected={retrainDefaults}
+          onClose={() => setSheetOpen(false)}
+        />
+      )}
     </View>
   )
 }
-
 
