@@ -1,4 +1,4 @@
-﻿/* 全局设计令牌与共用组件（严格对齐 comic v0.7 proto.css；designWidth=375，1px 设计稿 = 2rpx） */
+/* 全局设计令牌与共用组件（严格对齐 comic v0.7 proto.css；designWidth=375，1px 设计稿 = 2rpx） */
 page, body {
   --paper: #FFF8E7;
   --paper-2: #F6EBD3;
@@ -146,6 +146,8 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
 .chip--on.chip--easy { background: var(--green); color: #fff; }
 .seg { display: flex; gap: 8px; flex: 1; }
 .seg > .chip { flex: 1; }
+.fieldrow { display: flex; align-items: center; gap: 10px; }
+.lbl { flex: none; width: 34px; font-size: 15px; font-weight: 800; line-height: 1; }
 
 /* ---------- 输入区（横线纸） ---------- */
 .ruled {
@@ -792,4 +794,3 @@ taro-view-core, taro-text-core, taro-textarea-core, taro-button-core, taro-image
 body.env-web {
   --tabbar-h: 50px;
 }
-
