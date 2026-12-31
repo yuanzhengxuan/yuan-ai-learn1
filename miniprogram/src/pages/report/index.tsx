@@ -1,6 +1,6 @@
 import { Button, Text, View } from '@tarojs/components'
 import Taro, { useLoad, useRouter } from '@tarojs/taro'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import Mascot from '../../components/Mascot'
 import ReplaySheet from '../../components/ReplaySheet'
@@ -19,6 +19,7 @@ function scoreTitle(pct: number): string {
 
 export default function ReportPage() {
   const router = useRouter()
+  const sessionIdRef = useRef('')
   const [view, setView] = useState<ViewMode>('report')
   const [report, setReport] = useState<ReportData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -33,6 +34,7 @@ export default function ReportPage() {
       Taro.switchTab({ url: '/pages/index/index' })
       return
     }
+    sessionIdRef.current = sid
     load(sid)
   })
 
@@ -59,6 +61,10 @@ export default function ReportPage() {
 
   const again = () => {
     setAgainOpen(true)
+  }
+
+  const goHome = () => {
+    Taro.switchTab({ url: '/pages/index/index' })
   }
 
   const openShare = async () => {
@@ -109,10 +115,15 @@ export default function ReportPage() {
         <View className="report-body report-center">
           <Text className="h1">报告没出来</Text>
           <Text className="small muted">{error || '请稍后再试'}</Text>
-          <Button className="btn btn--primary btn--block" onClick={() => report && load(report.sessionId)}>
+          <Button
+            className="btn btn--primary btn--block"
+            onClick={() => {
+              if (sessionIdRef.current) load(sessionIdRef.current)
+            }}
+          >
             重试
           </Button>
-          <Button className="btn btn--ghost btn--block" onClick={again}>
+          <Button className="btn btn--ghost btn--block" onClick={goHome}>
             回到首页
           </Button>
         </View>

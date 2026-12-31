@@ -37,7 +37,9 @@ export default function ReplaySheet({ report, onClose }: ReplaySheetProps) {
       knowledgePoints: report.source === 'weak_points' ? report.knowledgePoints : undefined
     })
     onClose()
-    Taro.navigateTo({ url: '/pages/generating/index' })
+    Taro.redirectTo({ url: '/pages/generating/index' }).catch(() => {
+      Taro.showToast({ title: '打开生成页失败，请重试', icon: 'none' })
+    })
   }
 
   return (
