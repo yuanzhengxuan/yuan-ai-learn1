@@ -10,9 +10,15 @@ async def get_overview(store, openid: str) -> dict:
 
 async def get_stats(store, openid: str) -> dict:
     weak_points = await store.get_weak_points(openid, 5)
+    practiced = await store.get_practiced_knowledge_points(openid)
+    ordered_kps = list(
+        dict.fromkeys(
+            [item["knowledgePoint"] for item in weak_points] + sorted(practiced)
+        )
+    )
     knowledge_trends = await store.get_knowledge_trends(
         openid,
-        [item["knowledgePoint"] for item in weak_points],
+        ordered_kps,
         8,
     )
     return {

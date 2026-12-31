@@ -128,6 +128,12 @@ def test_report_ai_summary_and_details(client):
     second = client.post(f"/api/v1/quiz/{sid}/report", json={}, headers=headers).json()["data"]
     assert second["generatedAt"] == data["generatedAt"]
     assert runner.calls == 1
+    nested = client.get(f"/api/v1/sessions/{sid}", headers=headers).json()["data"]["report"]
+    assert nested["sessionId"] == sid
+    assert nested["requestedCount"] == 5
+    assert nested["source"] == "topic"
+    assert nested["knowledgePoints"] == []
+    assert nested["summarySource"] == "ai"
 
 
 def test_report_fallback_when_llm_fails(client):
@@ -200,4 +206,3 @@ def test_report_for_weak_points_exposes_replay_fields(client):
     assert data["requestedCount"] == 5
     assert data["source"] == "weak_points"
     assert data["knowledgePoints"] == ["学习动机理论", "审计证据"]
-

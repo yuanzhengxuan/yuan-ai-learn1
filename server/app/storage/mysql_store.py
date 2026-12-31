@@ -6,10 +6,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import and_, case, delete, func, or_, select
+from sqlalchemy import and_, case, delete, func, or_, select, tuple_
+from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -22,6 +24,7 @@ from app.db.models import (
     SessionModel,
     ShareSnapshotModel,
     User,
+    WrongbookDismissalModel,
 )
 from app.domain.errors import QUOTA_EXCEEDED, RATE_LIMITED, AppError
 from app.domain.pagination import decode_cursor, encode_cursor
@@ -40,6 +43,10 @@ from app.schemas.session import (
 from app.schemas.user import UserProfile
 
 DEFAULT_NICKNAME = "微信用户"
+
+
+def _stem_hash(stem: str) -> str:
+    return hashlib.sha256((stem or "").strip().encode("utf-8")).hexdigest()
 
 
 def _naive(dt: datetime | None) -> datetime | None:
@@ -140,8 +147,8 @@ class MySqlStore:
                     return False
                 row.deleted_at = now
                 row.updated_at = now
-                # 释放原 requestId 的幂等占用，同时保留唯一键约束。
-                row.request_id = f"del-{session_id}"
+                # MySQL 唯一键允许多个 NULL；释放原 requestId，且不会与用户可控值碰撞。
+                row.request_id = None
                 return True
 
     # ---------- 行转换 ----------
@@ -758,6 +765,31 @@ class MySqlStore:
             rows = (await db.execute(stmt)).all()
             return [{"knowledgePoint": r.knowledge_point, "wrongCount": int(r.cnt)} for r in rows]
 
+    async def get_practiced_knowledge_points(self, openid: str) -> list[str]:
+        async with self.sessionmaker() as db:
+            rows = (
+                await db.execute(
+                    select(QuestionModel.knowledge_point)
+                    .distinct()
+                    .select_from(AnswerModel)
+                    .join(
+                        QuestionModel,
+                        and_(
+                            AnswerModel.session_id == QuestionModel.session_id,
+                            AnswerModel.question_id == QuestionModel.question_id,
+                        ),
+                    )
+                    .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                    .join(User, User.user_id == SessionModel.user_id)
+                    .where(
+                        User.openid == openid,
+                        QuestionModel.knowledge_point != "",
+                        SessionModel.deleted_at.is_(None),
+                    )
+                )
+            ).all()
+            return [row.knowledge_point for row in rows]
+
     async def get_knowledge_trends(
         self,
         openid: str,
@@ -863,10 +895,32 @@ class MySqlStore:
                 .order_by(AnswerModel.answered_at.desc(), AnswerModel.id.desc())
             )
             rows = (await db.execute(stmt)).all()
+            dismissals = {
+                row.stem_hash: row.dismissed_at
+                for row in (
+                    await db.execute(
+                        select(WrongbookDismissalModel.stem_hash, WrongbookDismissalModel.dismissed_at)
+                        .join(User, User.user_id == WrongbookDismissalModel.user_id)
+                        .where(User.openid == openid)
+                    )
+                ).all()
+            }
+            latest_wrong: dict[str, datetime] = {}
+            for row in rows:
+                key = (row.stem or "").strip()
+                latest_wrong.setdefault(key, row.answered_at)
+            hidden_stems = {
+                key
+                for key, answered_at in latest_wrong.items()
+                if (dismissed_at := dismissals.get(_stem_hash(key))) is not None
+                and answered_at <= dismissed_at
+            }
             agg: dict[str, dict] = {}
             order: list[str] = []
             for r in rows:
                 key = (r.stem or "").strip()
+                if key in hidden_stems:
+                    continue
                 if key not in agg:
                     correct_text = next((o.get("text", "") for o in r.options if o.get("key") == r.answer_key), "")
                     agg[key] = {
@@ -933,6 +987,31 @@ class MySqlStore:
             ).first()
             if row is None:
                 return None
+            dismissed_at = (
+                await db.execute(
+                    select(WrongbookDismissalModel.dismissed_at)
+                    .join(User, User.user_id == WrongbookDismissalModel.user_id)
+                    .where(User.openid == openid, WrongbookDismissalModel.stem_hash == _stem_hash(row.stem))
+                )
+            ).scalar_one_or_none()
+            if dismissed_at is not None:
+                latest = (
+                    await db.execute(
+                        select(func.max(AnswerModel.answered_at))
+                        .select_from(AnswerModel)
+                        .join(QuestionModel, q_join)
+                        .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                        .join(User, User.user_id == SessionModel.user_id)
+                        .where(
+                            User.openid == openid,
+                            AnswerModel.correct.is_(False),
+                            QuestionModel.stem == row.stem,
+                            SessionModel.deleted_at.is_(None),
+                        )
+                    )
+                ).scalar_one_or_none()
+                if latest is not None and latest <= dismissed_at:
+                    return None
             wrong_count = int(
                 (
                     await db.execute(
@@ -967,6 +1046,52 @@ class MySqlStore:
                 "answeredAt": _iso_z(_aware(row.answered_at)),
             }
 
+    async def dismiss_wrong_items(self, openid: str, items: list[tuple[str, str]]) -> int:
+        """记录用户对错题本卡片的隐藏；不修改答案、错题本之外的统计或记录。"""
+        pairs = list(dict.fromkeys(items))
+        if not pairs:
+            return 0
+        now = _naive(datetime.now(UTC))
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                rows = (
+                    await db.execute(
+                        select(QuestionModel.stem, SessionModel.user_id)
+                        .select_from(AnswerModel)
+                        .join(
+                            QuestionModel,
+                            and_(
+                                AnswerModel.session_id == QuestionModel.session_id,
+                                AnswerModel.question_id == QuestionModel.question_id,
+                            ),
+                        )
+                        .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                        .join(User, User.user_id == SessionModel.user_id)
+                        .where(
+                            User.openid == openid,
+                            AnswerModel.correct.is_(False),
+                            SessionModel.deleted_at.is_(None),
+                            tuple_(AnswerModel.session_id, AnswerModel.question_id).in_(pairs),
+                        )
+                    )
+                ).all()
+                if not rows:
+                    return 0
+                stems = sorted({(row.stem or "").strip() for row in rows if (row.stem or "").strip()})
+                if not stems:
+                    return 0
+                user_id = rows[0].user_id
+                table = WrongbookDismissalModel.__table__
+                stmt = mysql_insert(table).values(
+                    [
+                        {"user_id": user_id, "stem_hash": _stem_hash(stem), "dismissed_at": now}
+                        for stem in stems
+                    ]
+                )
+                stmt = stmt.on_duplicate_key_update(dismissed_at=stmt.inserted.dismissed_at)
+                await db.execute(stmt)
+                return len(stems)
+
     # ---------- 分享快照 ----------
     @staticmethod
     def _share_to_dict(row: ShareSnapshotModel) -> dict:
@@ -981,6 +1106,7 @@ class MySqlStore:
             "durationMs": row.duration_ms,
             "finishedAt": _iso_z(_aware(row.finished_at)),
             "summary": list(row.summary),
+            "summarySource": row.summary_source,
         }
 
     async def get_share_by_session(self, session_id: str) -> dict | None:
@@ -1036,6 +1162,7 @@ class MySqlStore:
                         score_pct=snapshot["score_pct"],
                         duration_ms=snapshot["duration_ms"],
                         summary=snapshot["summary"],
+                        summary_source=snapshot["summary_source"],
                         finished_at=_naive(snapshot["finished_at"]),
                         created_at=_naive(snapshot["created_at"]),
                     )

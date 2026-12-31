@@ -42,6 +42,7 @@ def test_db_url() -> str:
 def clean_db(test_db_url):
     """每个测试前清空业务表（保留 alembic_version）。"""
     tables = [
+        "wrongbook_dismissals",
         "share_snapshots",
         "reports",
         "answers",

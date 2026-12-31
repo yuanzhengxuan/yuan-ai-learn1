@@ -104,6 +104,13 @@ def test_partial_valid_questions_continue(client):
     assert data["total"] == 5
 
 
+def test_request_id_longer_than_db_column_is_rejected(client):
+    headers = _login(client, FakeRunner([_ok()]))
+    resp = client.post("/api/v1/quiz/start", json=_payload(request_id="x" * 65), headers=headers)
+    assert resp.status_code == 400
+    assert resp.json()["error"]["code"] == "INVALID_INPUT"
+
+
 def test_invalid_json_retried_once_then_success(client):
     runner = FakeRunner(
         [

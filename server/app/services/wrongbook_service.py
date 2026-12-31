@@ -17,3 +17,8 @@ async def get_wrong_detail(store, openid: str, session_id: str, question_id: str
     if detail is None:
         raise AppError(NOT_FOUND, "该题不在错题本中", http_status=404)
     return detail
+
+
+async def remove_wrong_questions(store, openid: str, items) -> dict:
+    removed = await store.dismiss_wrong_items(openid, [(item.sessionId, item.questionId) for item in items])
+    return {"removed": removed}

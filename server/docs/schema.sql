@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
   `id`                      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `session_id`              CHAR(32)        NOT NULL COMMENT '会话唯一 ID',
   `user_id`                 CHAR(32)        NOT NULL COMMENT '归属用户',
-  `request_id`              VARCHAR(64)     NOT NULL COMMENT '出题幂等键（客户端 uuid）',
+  `request_id`              VARCHAR(64)     NULL COMMENT '出题幂等键（客户端 uuid）；软删除后置 NULL 释放',
   `topic`                   VARCHAR(500)    NOT NULL COMMENT '主题（再练时为「薄弱点再练：…」）',
   `difficulty`              VARCHAR(16)     NOT NULL COMMENT 'easy/medium/hard',
   `requested_count`         SMALLINT UNSIGNED NOT NULL COMMENT '请求题量 5/10',
@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS `share_snapshots` (
   `score_pct`     SMALLINT UNSIGNED NOT NULL,
   `duration_ms`   INT UNSIGNED    NOT NULL,
   `summary`       JSON            NOT NULL COMMENT '报告摘要（AI 总结）',
+  `summary_source` VARCHAR(16)    NOT NULL COMMENT '报告摘要来源：ai / fallback',
   `finished_at`   DATETIME(6)     NOT NULL COMMENT '完成时间',
   `created_at`    DATETIME(6)     NOT NULL,
   PRIMARY KEY (`id`),
@@ -152,3 +153,15 @@ CREATE TABLE IF NOT EXISTS `ai_call_logs` (
   KEY `idx_ai_logs_session` (`session_id`),
   KEY `idx_ai_logs_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI 调用日志';
+
+-- 8. 错题本移除表：仅隐藏错题本卡片，不删除学习记录、报告或学习分析数据
+CREATE TABLE IF NOT EXISTS `wrongbook_dismissals` (
+  `id`           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`      CHAR(32)        NOT NULL COMMENT '所属用户',
+  `stem_hash`    CHAR(64)        NOT NULL COMMENT 'trim 后题干文本的 sha256',
+  `dismissed_at` DATETIME(6)     NOT NULL COMMENT '移除时间（UTC）；再次答错时间晚于此值则重新出现',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wrongbook_user_stem` (`user_id`, `stem_hash`),
+  KEY `idx_wrongbook_user_time` (`user_id`, `dismissed_at`),
+  CONSTRAINT `fk_wrongbook_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='错题本移除记录';

@@ -18,7 +18,7 @@ class LoginData(BaseModel):
 
 
 class StartQuizRequest(BaseModel):
-    requestId: str = Field(min_length=1, max_length=128)
+    requestId: str = Field(min_length=1, max_length=64)
     topic: str = ""
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     count: Literal[5, 10] = 5
@@ -30,3 +30,12 @@ class SubmitAnswerRequest(BaseModel):
     questionId: str
     selectedKey: str
     elapsedMs: int = 0
+
+
+class WrongQuestionRef(BaseModel):
+    sessionId: str = Field(min_length=1, max_length=32)
+    questionId: str = Field(min_length=1, max_length=16)
+
+
+class RemoveWrongQuestionsRequest(BaseModel):
+    items: list[WrongQuestionRef] = Field(min_length=1, max_length=500)

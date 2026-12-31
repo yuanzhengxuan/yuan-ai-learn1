@@ -12,11 +12,21 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routes import auth, quiz, session, share, users, wrong
 from app.config import get_settings
 from app.db.engine import create_engine
-from app.domain.errors import INTERNAL, INVALID_INPUT, NOT_FOUND, AppError
+from app.domain.errors import (
+    FORBIDDEN,
+    INCOMPLETE,
+    INTERNAL,
+    INVALID_INPUT,
+    NOT_FOUND,
+    RATE_LIMITED,
+    UNAUTHORIZED,
+    AppError,
+)
 from app.llm.chains import run_quiz_chain, run_report_chain
 from app.storage.mysql_store import MySqlStore
 
@@ -109,6 +119,44 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
                 "code": INVALID_INPUT,
                 "message": "请求参数不合法",
                 "retryable": False,
+                "requestId": _rid(request),
+            },
+        },
+    )
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    status = exc.status_code
+    if status >= 500:
+        code, message, retryable = INTERNAL, "服务开小差了，请稍后再试", True
+    else:
+        codes = {
+            400: INVALID_INPUT,
+            401: UNAUTHORIZED,
+            403: FORBIDDEN,
+            404: NOT_FOUND,
+            405: INVALID_INPUT,
+            409: INCOMPLETE,
+            429: RATE_LIMITED,
+        }
+        messages = {
+            401: "请先登录",
+            403: "无权访问",
+            404: "接口不存在",
+            405: "请求方法不允许",
+            409: "当前状态不允许该操作",
+            429: "请求过于频繁，请稍后再试",
+        }
+        code, message, retryable = codes.get(status, INVALID_INPUT), messages.get(status, "请求不合法"), False
+    return JSONResponse(
+        status_code=status,
+        content={
+            "ok": False,
+            "error": {
+                "code": code,
+                "message": message,
+                "retryable": retryable,
                 "requestId": _rid(request),
             },
         },

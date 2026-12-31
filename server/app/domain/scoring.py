@@ -19,7 +19,8 @@ def is_correct(selected_key: str, answer_key: str) -> bool:
 def score_pct(correct_count: int, total: int) -> int:
     if total <= 0:
         return 0
-    return round(correct_count / total * 100)
+    # 四舍五入（half-up）；Python round() 是银行家舍入，12.5 会得到 12。
+    return (int(correct_count) * 200 + int(total)) // (2 * int(total))
 
 
 def duration_ms(answers: list[Answer]) -> int:

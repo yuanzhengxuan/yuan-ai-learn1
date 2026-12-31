@@ -8,6 +8,7 @@ from app.api.deps import get_current_openid, get_store
 from app.domain.errors import FORBIDDEN, INVALID_INPUT, NOT_FOUND, AppError
 from app.schemas.session import Session
 from app.services.history_service import delete_history
+from app.services.report_service import build_report_response
 from app.services.share_service import create_share
 from app.storage.base import SessionStore
 
@@ -50,7 +51,7 @@ def serialize_session(session: Session) -> dict:
         "answers": [a.model_dump(mode="json") for a in session.answers],
     }
     if session.report is not None:
-        data["report"] = session.report.model_dump(mode="json")
+        data["report"] = build_report_response(session)
     return data
 
 

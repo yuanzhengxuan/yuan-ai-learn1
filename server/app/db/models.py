@@ -49,7 +49,7 @@ class SessionModel(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     session_id: Mapped[str] = mapped_column(CHAR(32), nullable=False, unique=True)
     user_id: Mapped[str] = mapped_column(CHAR(32), nullable=False)
-    request_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     topic: Mapped[str] = mapped_column(String(500), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(16), nullable=False)
     requested_count: Mapped[int] = mapped_column(SmallInteger, nullable=False)
@@ -140,6 +140,7 @@ class ShareSnapshotModel(Base):
     score_pct: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     summary: Mapped[list] = mapped_column(JSON, nullable=False)
+    summary_source: Mapped[str] = mapped_column(String(16), nullable=False)
     finished_at: Mapped[datetime] = mapped_column(DT, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DT, nullable=False)
 
@@ -166,3 +167,16 @@ class AiCallLogModel(Base):
     outcome: Mapped[str] = mapped_column(String(32), nullable=False)
     error_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DT, nullable=False)
+
+
+class WrongbookDismissalModel(Base):
+    __tablename__ = "wrongbook_dismissals"
+    __table_args__ = (
+        UniqueConstraint("user_id", "stem_hash", name="uk_wrongbook_user_stem"),
+        Index("idx_wrongbook_user_time", "user_id", "dismissed_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(CHAR(32), nullable=False)
+    stem_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    dismissed_at: Mapped[datetime] = mapped_column(DT, nullable=False)

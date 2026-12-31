@@ -39,6 +39,8 @@ def test_score_pct_rounding():
     assert score_pct(2, 5) == 40
     assert score_pct(1, 3) == 33
     assert score_pct(2, 3) == 67
+    assert score_pct(1, 8) == 13
+    assert score_pct(5, 8) == 63
     assert score_pct(0, 0) == 0
 
 

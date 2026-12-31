@@ -128,6 +128,7 @@ def test_share_create_idempotent_and_public_payload_sanitized(client):
         "durationMs": 93000,
         "finishedAt": "2026-12-29T06:00:00Z",
         "summary": ["要点一", "要点二"],
+        "summarySource": "fallback",
     }
     raw = json.dumps(resp.json(), ensure_ascii=False)
     for forbidden in ("openid", "userId", "user_id", "answerKey", "explanation", "selectedKey", "details"):

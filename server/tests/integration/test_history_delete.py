@@ -109,3 +109,38 @@ def test_delete_requires_owner_and_existing_reported_session(client):
 
 def test_delete_requires_auth(client):
     assert client.delete("/api/v1/sessions/whatever").status_code == 401
+
+
+def test_soft_delete_releases_original_request_id_without_synthetic_collision(client):
+    openid = get_settings().DEV_FAKE_OPENID
+    now = datetime.now(UTC)
+    first = make_reported_session(
+        sid="s-release-a",
+        openid=openid,
+        request_id="req-release-original",
+        finished_at=now - timedelta(minutes=3),
+        correct_count=5,
+        wrong_kps=(),
+    )
+    second = make_reported_session(
+        sid="s-release-b",
+        openid=openid,
+        request_id=f"del-{first.sessionId}",
+        finished_at=now - timedelta(minutes=2),
+        correct_count=5,
+        wrong_kps=(),
+    )
+    create_stored(first)
+    create_stored(second)
+    headers = _headers(client)
+    assert client.delete(f"/api/v1/sessions/{first.sessionId}", headers=headers).status_code == 200
+    third = make_reported_session(
+        sid="s-release-c",
+        openid=openid,
+        request_id="req-release-original",
+        finished_at=now - timedelta(minutes=1),
+        correct_count=5,
+        wrong_kps=(),
+    )
+    create_stored(third)
+    assert client.get(f"/api/v1/sessions/{third.sessionId}", headers=headers).status_code == 200

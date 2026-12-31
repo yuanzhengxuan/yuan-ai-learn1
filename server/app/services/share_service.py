@@ -30,6 +30,7 @@ async def create_share(store, openid: str, session_id: str) -> dict:
         "score_pct": session.report.scorePct,
         "duration_ms": session.report.durationMs,
         "summary": list(session.report.summary),
+        "summary_source": session.report.summarySource,
         "finished_at": session.report.generatedAt,
         "created_at": datetime.now(UTC),
     }
