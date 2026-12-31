@@ -1,6 +1,6 @@
 import { Button, Image, Input, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import Mascot from './Mascot'
 import { resolveAssetUrl, updateProfile, uploadAvatar } from '../services/api'
@@ -19,6 +19,13 @@ export default function ProfileSheet({ user, onClose, onSaved }: ProfileSheetPro
   const [avatarPreview, setAvatarPreview] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    Taro.hideTabBar({ animation: false }).catch(() => {})
+    return () => {
+      Taro.showTabBar({ animation: false }).catch(() => {})
+    }
+  }, [])
 
   const chooseAvatar = (event: { detail?: { avatarUrl?: string } }) => {
     const url = event.detail?.avatarUrl
