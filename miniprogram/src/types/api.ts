@@ -225,4 +225,5 @@ export interface ShareData {
   durationMs: number
   finishedAt: string
   summary: string[]
+  summarySource: 'ai' | 'fallback'
 }

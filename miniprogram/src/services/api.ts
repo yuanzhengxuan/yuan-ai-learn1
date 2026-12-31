@@ -158,6 +158,12 @@ export function getWrongDetail(sessionId: string, questionId: string): Promise<W
   return request<WrongDetailData>(`/wrong-questions/${sessionId}/${questionId}`)
 }
 
+export function removeWrongQuestions(
+  items: Array<{ sessionId: string; questionId: string }>
+): Promise<{ removed: number }> {
+  return request<{ removed: number }>('/wrong-questions/remove', { method: 'POST', data: { items } })
+}
+
 export function createShare(sessionId: string): Promise<{ shareId: string }> {
   return request<{ shareId: string }>(`/sessions/${sessionId}/share`, { method: 'POST', data: {} })
 }
