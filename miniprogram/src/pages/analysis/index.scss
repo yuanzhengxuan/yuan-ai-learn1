@@ -39,3 +39,20 @@
   border: 2px solid var(--ink);
   border-radius: 999px;
 }
+
+.ana-kp-scroll {
+  width: 100%;
+  margin-top: 8px;
+  white-space: nowrap;
+}
+
+.ana-kp-row {
+  display: inline-flex;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+.ana-kp-hint {
+  display: block;
+  margin-top: 3px;
+}

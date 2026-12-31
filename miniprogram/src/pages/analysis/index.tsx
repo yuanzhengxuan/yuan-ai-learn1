@@ -1,4 +1,4 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Button, ScrollView, Text, View } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
@@ -21,7 +21,11 @@ export default function Analysis() {
     setLoading(true)
     setError('')
     try {
-      setData(await getStats())
+      const next = await getStats()
+      setData(next)
+      setSelectedKp((prev) =>
+        prev && next.knowledgeTrends.some((item) => item.knowledgePoint === prev) ? prev : null
+      )
     } catch (e) {
       setError((e as Error).message || '加载失败，请重试')
     } finally {
@@ -121,23 +125,28 @@ export default function Analysis() {
               {activeKp ? `该知识点最近 ${currentTrend.length} 次` : `最近 ${currentTrend.length} 次`}
             </Text>
           </View>
-          <View className="flow" style={{ marginTop: '8px' }}>
-            <Text
-              className={`chip${activeKp === null ? ' chip--on' : ''}`}
-              onClick={() => setSelectedKp(null)}
-            >
-              总览
-            </Text>
-            {knowledgeTrends.map((item) => (
+          <ScrollView scrollX className="ana-kp-scroll">
+            <View className="ana-kp-row">
               <Text
-                key={item.knowledgePoint}
-                className={`chip${activeKp === item.knowledgePoint ? ' chip--on' : ''}`}
-                onClick={() => setSelectedKp(item.knowledgePoint)}
+                className={`chip${activeKp === null ? ' chip--on' : ''}`}
+                onClick={() => setSelectedKp(null)}
               >
-                {item.knowledgePoint}
+                总览
               </Text>
-            ))}
-          </View>
+              {knowledgeTrends.map((item) => (
+                <Text
+                  key={item.knowledgePoint}
+                  className={`chip${activeKp === item.knowledgePoint ? ' chip--on' : ''}`}
+                  onClick={() => setSelectedKp(item.knowledgePoint)}
+                >
+                  {item.knowledgePoint}
+                </Text>
+              ))}
+            </View>
+          </ScrollView>
+          {knowledgeTrends.length > 5 ? (
+            <Text className="tiny muted ana-kp-hint">左右滑动选择更多知识点</Text>
+          ) : null}
           {chartValues.length ? (
             <View className="chart" style={{ backgroundImage: svgToDataUri(chartSvg) }} />
           ) : (
@@ -198,4 +207,3 @@ export default function Analysis() {
     </View>
   )
 }
-
