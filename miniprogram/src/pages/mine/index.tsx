@@ -3,7 +3,8 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 
 import Mascot from '../../components/Mascot'
-import { getMe } from '../../services/api'
+import ProfileSheet from '../../components/ProfileSheet'
+import { getMe, resolveAssetUrl } from '../../services/api'
 import type { MeData } from '../../types/api'
 import { iconUri } from '../../utils/iconUri'
 import './index.scss'
@@ -19,6 +20,7 @@ export default function Mine() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [avatarFailed, setAvatarFailed] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
 
   const load = async () => {
     setError('')
@@ -48,12 +50,12 @@ export default function Mine() {
   return (
     <View className="mine-page">
       <View className="mine-body">
-        <View className="row">
+        <View className="row" onClick={() => setProfileOpen(true)}>
           <View className="avatar">
             {showAvatar ? (
               <Image
                 className="avatar__img"
-                src={avatarUrl}
+                src={resolveAssetUrl(avatarUrl)}
                 mode="aspectFill"
                 onError={() => setAvatarFailed(true)}
               />
@@ -65,6 +67,7 @@ export default function Mine() {
             <View className="row__t mine-user__t">{me?.user.nickname || '微信用户'}</View>
             <View className="row__s">静默登录 · 无需注册</View>
           </View>
+          <Text className="chip mine-user__edit">编辑</Text>
         </View>
 
         {loading && !me ? (
@@ -113,6 +116,16 @@ export default function Mine() {
           </>
         ) : null}
       </View>
+      {profileOpen && me ? (
+        <ProfileSheet
+          user={me.user}
+          onClose={() => setProfileOpen(false)}
+          onSaved={(user) => {
+            setAvatarFailed(false)
+            setMe((prev) => (prev ? { ...prev, user } : prev))
+          }}
+        />
+      ) : null}
     </View>
   )
 }
