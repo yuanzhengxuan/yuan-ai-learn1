@@ -19,6 +19,9 @@ export default function ProfileSheet({ user, onClose, onSaved }: ProfileSheetPro
   const [avatarPreview, setAvatarPreview] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const close = () => {
+    if (!saving) onClose()
+  }
 
   useEffect(() => {
     Taro.hideTabBar({ animation: false }).catch(() => {})
@@ -48,8 +51,18 @@ export default function ProfileSheet({ user, onClose, onSaved }: ProfileSheetPro
         setAvatarPreview(filePath)
         setError('')
       }
-    } catch {
-      // 用户在系统文件选择器中取消，不提示错误
+    } catch (e) {
+      const message = String((e as { errMsg?: string })?.errMsg || '')
+      if (!/cancel|abort/i.test(message)) {
+        Taro.showToast({ title: '选择图片失败，请重试', icon: 'none' })
+      }
+    }
+  }
+
+  const reviewNickname = (event: { detail?: { pass?: boolean } }) => {
+    if (event.detail?.pass === false) {
+      setNickname('')
+      setError('昵称未通过微信安全审核，请重新填写')
     }
   }
 
@@ -87,7 +100,7 @@ export default function ProfileSheet({ user, onClose, onSaved }: ProfileSheetPro
 
   return (
     <View className="profile-layer">
-      <View className="profile-mask" onClick={onClose} />
+      <View className="profile-mask" onClick={close} />
       <View className="profile-sheet">
         <View className="sheet__grab" />
         <View className="profile-head">
@@ -112,10 +125,11 @@ export default function ProfileSheet({ user, onClose, onSaved }: ProfileSheetPro
           </View>
           <View className="grow profile-avatar-actions">
             <Button
-              className="btn btn--sm btn--block"
+              className={`btn btn--sm btn--block${saving ? ' btn--disabled' : ''}`}
               openType="chooseAvatar"
               onChooseAvatar={chooseAvatar}
               onClick={chooseAvatarOnWeb}
+              disabled={saving}
             >
               选择头像
             </Button>
@@ -130,16 +144,18 @@ export default function ProfileSheet({ user, onClose, onSaved }: ProfileSheetPro
             value={nickname}
             type={isWeb ? 'text' : 'nickname'}
             maxlength={20}
+            disabled={saving}
             placeholder="填写昵称"
             onInput={(event) => setNickname(event.detail.value)}
             onBlur={(event) => setNickname(event.detail.value)}
+            onNickNameReview={reviewNickname}
           />
         </View>
 
         {error ? <Text className="profile-error small">{error}</Text> : null}
 
         <View className="grid2">
-          <Button className="btn btn--sm" onClick={onClose}>
+          <Button className="btn btn--sm" onClick={close}>
             取消
           </Button>
           <Button
