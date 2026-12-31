@@ -44,7 +44,7 @@ export default function Records() {
   })
 
   const loadMore = async () => {
-    if (!nextCursor || loadingMore) return
+    if (!nextCursor || loadingMore || deleting) return
     setLoadingMore(true)
     try {
       const data = await listSessions(20, nextCursor)
@@ -58,11 +58,13 @@ export default function Records() {
   }
 
   const toggleManage = () => {
+    if (deleting) return
     setManaging((prev) => !prev)
     setSelected([])
   }
 
   const toggleSelect = (sessionId: string) => {
+    if (deleting) return
     setSelected((prev) =>
       prev.includes(sessionId) ? prev.filter((item) => item !== sessionId) : [...prev, sessionId]
     )
@@ -70,9 +72,10 @@ export default function Records() {
 
   const removeSelected = async () => {
     if (!selected.length || deleting) return
+    const targets = [...selected]
     const modal = await Taro.showModal({
       title: '删除学习记录',
-      content: `将删除 ${selected.length} 条记录。对应报告、学习分析、错题本和分享链接都不再显示；不会返还今日已用额度。`,
+      content: `将删除 ${targets.length} 条记录。对应报告、学习分析、错题本和分享链接都不再显示；不会返还今日已用额度。`,
       confirmText: '删除',
       confirmColor: '#B8321F',
       cancelText: '再想想'
@@ -80,7 +83,7 @@ export default function Records() {
     if (!modal.confirm) return
     setDeleting(true)
     const failed: string[] = []
-    for (const sessionId of selected) {
+    for (const sessionId of targets) {
       try {
         await deleteSession(sessionId)
       } catch (e) {
@@ -90,12 +93,11 @@ export default function Records() {
       }
     }
     setDeleting(false)
+    setSelected([])
+    setManaging(false)
     if (failed.length) {
-      setSelected(failed)
-      Taro.showToast({ title: `${failed.length} 条删除失败，请重试`, icon: 'none' })
+      Taro.showToast({ title: `${failed.length} 条删除失败，请重新管理后重试`, icon: 'none' })
     } else {
-      setSelected([])
-      setManaging(false)
       Taro.showToast({ title: '已删除', icon: 'success' })
     }
     await loadFirst()
@@ -166,6 +168,7 @@ export default function Records() {
                 key={it.sessionId}
                 className={`row rec-row${selectedRow ? ' rec-row--selected' : ''}`}
                 onClick={() => {
+                  if (deleting) return
                   if (managing) {
                     toggleSelect(it.sessionId)
                     return
