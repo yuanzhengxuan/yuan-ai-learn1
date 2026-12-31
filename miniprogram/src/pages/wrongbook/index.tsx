@@ -6,6 +6,7 @@ import Mascot from '../../components/Mascot'
 import { getWrongQuestions } from '../../services/api'
 import type { WrongListData } from '../../types/api'
 import RetrainSheet from '../../components/RetrainSheet'
+import { iconUri } from '../../utils/iconUri'
 import './index.scss'
 
 export default function WrongBook() {
@@ -13,6 +14,7 @@ export default function WrongBook() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [expanded, setExpanded] = useState<string[]>([])
 
   const load = async () => {
     setLoading(true)
@@ -77,6 +79,9 @@ export default function WrongBook() {
   }
 
   const allKps = Array.from(new Set(d.groups.flatMap((g) => g.items.map((i) => i.knowledgePoint)))).slice(0, 5)
+  const toggleGroup = (topic: string) => {
+    setExpanded((prev) => (prev.includes(topic) ? prev.filter((item) => item !== topic) : [...prev, topic]))
+  }
 
   return (
     <View className="wb-page">
@@ -89,40 +94,49 @@ export default function WrongBook() {
           <Mascot cast="pi" mood="fix" size="xs" />
         </View>
 
-        {d.groups.map((g) => (
-          <View key={g.topic} className="wb-group">
-            <View className="hd hd--flat hd--tight wb-group-head">
-              <View className="rowline">
-                <Text className="b">{g.topic}</Text>
+        {d.groups.map((g) => {
+          const isOpen = expanded.includes(g.topic)
+          return (
+            <View key={g.topic} className="wb-group">
+              <View className="hd hd--flat hd--tight wb-group-head" onClick={() => toggleGroup(g.topic)}>
+                <View className="wb-group__main">
+                  <View
+                    className={`wb-group__arrow${isOpen ? ' wb-group__arrow--open' : ''}`}
+                    style={{ backgroundImage: iconUri('chevron') }}
+                  />
+                  <Text className="b">{g.topic}</Text>
+                </View>
                 <Text className="tag tag--no">{g.count} 道</Text>
               </View>
-            </View>
-            <View className="stack stack--6">
-              {g.items.map((it) => (
-                <View
-                  key={`${it.sessionId}-${it.questionId}`}
-                  className="hd hd--tight"
-                  onClick={() =>
-                    Taro.navigateTo({ url: `/pages/wrong-detail/index?sessionId=${it.sessionId}&questionId=${it.questionId}` })
-                  }
-                >
-                  <Text className="small b">{it.stem}</Text>
-                  <View className="tiny" style={{ marginTop: '4px' }}>
-                    <Text className="pen b">我的答案 {it.selectedKey}</Text>
-                    <Text> · </Text>
-                    <Text style={{ color: 'var(--green-d)', fontWeight: 800 }}>
-                      正确 {it.correctKey} {it.correctText}
-                    </Text>
-                  </View>
-                  <View className="tag tag--no" style={{ marginTop: '5px' }}>
-                    {it.knowledgePoint}
-                    {it.wrongCount > 1 ? ` · 错 ${it.wrongCount} 次` : ''}
-                  </View>
+              {isOpen ? (
+                <View className="stack stack--6">
+                  {g.items.map((it) => (
+                    <View
+                      key={`${it.sessionId}-${it.questionId}`}
+                      className="hd hd--tight"
+                      onClick={() =>
+                        Taro.navigateTo({ url: `/pages/wrong-detail/index?sessionId=${it.sessionId}&questionId=${it.questionId}` })
+                      }
+                    >
+                      <Text className="small b">{it.stem}</Text>
+                      <View className="tiny" style={{ marginTop: '4px' }}>
+                        <Text className="pen b">我的答案 {it.selectedKey}</Text>
+                        <Text> · </Text>
+                        <Text style={{ color: 'var(--green-d)', fontWeight: 800 }}>
+                          正确 {it.correctKey} {it.correctText}
+                        </Text>
+                      </View>
+                      <View className="tag tag--no" style={{ marginTop: '5px' }}>
+                        {it.knowledgePoint}
+                        {it.wrongCount > 1 ? ` · 错 ${it.wrongCount} 次` : ''}
+                      </View>
+                    </View>
+                  ))}
                 </View>
-              ))}
+              ) : null}
             </View>
-          </View>
-        ))}
+          )
+        })}
 
         <Text className="small muted center">点卡片看解析</Text>
 

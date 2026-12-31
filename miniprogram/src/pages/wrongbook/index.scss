@@ -27,5 +27,29 @@
 }
 
 .wb-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   background: var(--yellow-l);
+}
+
+.wb-group__main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wb-group__arrow {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  transition: transform .18s ease;
+}
+
+.wb-group__arrow--open {
+  transform: rotate(90deg);
 }
