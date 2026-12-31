@@ -1,4 +1,4 @@
-import { Button, Text, View } from '@tarojs/components'
+import { Button, ScrollView, Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useState } from 'react'
 
@@ -40,8 +40,23 @@ export default function RetrainSheet({ weakPoints, defaultSelected, onClose }: R
       source: 'weak_points',
       knowledgePoints: selected
     })
+    onClose()
     Taro.navigateTo({ url: '/pages/generating/index' })
   }
+
+  const kpChips = (
+    <View className="flow">
+      {weakPoints.map((w) => (
+        <Text
+          key={w.knowledgePoint}
+          className={`chip${selected.includes(w.knowledgePoint) ? ' chip--on' : ''}`}
+          onClick={() => toggle(w.knowledgePoint)}
+        >
+          {w.knowledgePoint}
+        </Text>
+      ))}
+    </View>
+  )
 
   return (
     <View className="retrain-layer">
@@ -55,17 +70,13 @@ export default function RetrainSheet({ weakPoints, defaultSelected, onClose }: R
             <Text className="small muted">选 1–3 个知识点，AI 换个问法重新出题</Text>
           </View>
         </View>
-        <View className="flow">
-          {weakPoints.map((w) => (
-            <Text
-              key={w.knowledgePoint}
-              className={`chip${selected.includes(w.knowledgePoint) ? ' chip--on' : ''}`}
-              onClick={() => toggle(w.knowledgePoint)}
-            >
-              {w.knowledgePoint}
-            </Text>
-          ))}
-        </View>
+        {weakPoints.length > 6 ? (
+          <ScrollView scrollY className="retrain-kps retrain-kps--scroll">
+            {kpChips}
+          </ScrollView>
+        ) : (
+          kpChips
+        )}
         <View className="fieldrow">
           <Text className="lbl">难度</Text>
           <View className="seg">
