@@ -3,6 +3,7 @@ import Taro, { useLoad, useRouter } from '@tarojs/taro'
 import { useState } from 'react'
 
 import Mascot from '../../components/Mascot'
+import ReplaySheet from '../../components/ReplaySheet'
 import { ApiError, createShare, getReport } from '../../services/api'
 import type { ReportData } from '../../types/api'
 import { getSessionId } from '../../utils/storage'
@@ -24,6 +25,7 @@ export default function ReportPage() {
   const [error, setError] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
   const [shareId, setShareId] = useState('')
+  const [againOpen, setAgainOpen] = useState(false)
 
   useLoad(() => {
     const sid = router.params.sessionId || getSessionId()
@@ -56,7 +58,7 @@ export default function ReportPage() {
   }
 
   const again = () => {
-    Taro.switchTab({ url: '/pages/index/index' })
+    setAgainOpen(true)
   }
 
   const openShare = async () => {
@@ -89,11 +91,6 @@ export default function ReportPage() {
     }
     return { title: shareTitle, path: '/pages/index/index' }
   })
-
-  const m1ToastOld = () => {
-    Taro.showToast({ title: 'M1 功能，敬请期待', icon: 'none' })
-  }
-  void m1ToastOld
 
   if (loading) {
     return (
@@ -166,8 +163,6 @@ export default function ReportPage() {
     )
   }
 
-  const weakNames = report.weakPoints.map((w) => w.knowledgePoint).join('、')
-
   return (
     <View className="report-page">
       <View className="report-body report-body--pad">
@@ -207,12 +202,7 @@ export default function ReportPage() {
         </View>
 
         <View className="hd">
-          <View className="rowline">
-            <Text className="h3">💡 知识总结</Text>
-            <Text className={report.summarySource === 'ai' ? 'tag tag--ai' : 'tag tag--warn'}>
-              {report.summarySource === 'ai' ? `AI 总结 · ${report.summary.length} 条` : '规则生成'}
-            </Text>
-          </View>
+          <Text className="h3">💡 知识总结</Text>
           <View className="pts">
             {report.summary.map((s, i) => (
               <View key={i} className="pts__li">
@@ -258,20 +248,13 @@ export default function ReportPage() {
               逐题回看
             </Button>
           </View>
-          <View className="grid2">
-            <Button className="btn btn--sm btn--m1" onClick={openShare}>
-              分享报告
-            </Button>
-            <Button
-              className="btn btn--sm btn--m1"
-              onClick={() => Taro.navigateTo({ url: '/pages/analysis/index' })}
-            >
-              学习分析
-            </Button>
-          </View>
-          {weakNames ? null : null}
+          <Button className="btn btn--sm btn--m1 btn--block" onClick={openShare}>
+            分享报告
+          </Button>
         </View>
       </View>
+
+      {againOpen && <ReplaySheet report={report} onClose={() => setAgainOpen(false)} />}
 
       {shareOpen && (
         <View className="share-layer">

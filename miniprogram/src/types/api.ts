@@ -108,6 +108,9 @@ export interface ReportData {
   topic: string
   difficulty: Difficulty
   total: number
+  requestedCount: number
+  source: QuizSource
+  knowledgePoints: string[]
   correctCount: number
   scorePct: number
   durationMs: number
@@ -143,10 +146,16 @@ export interface TrendPoint {
   finishedAt: string
 }
 
+export interface KnowledgeTrend {
+  knowledgePoint: string
+  points: TrendPoint[]
+}
+
 export interface StatsData {
   stats: StatsOverview
   trend: TrendPoint[]
   weakPoints: WeakPoint[]
+  knowledgeTrends: KnowledgeTrend[]
 }
 
 export interface RecordItem {
