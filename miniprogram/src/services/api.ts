@@ -12,12 +12,14 @@ import type {
   StartQuizData,
   StartQuizRequest,
   StatsData,
+  UserProfile,
   WrongDetailData,
   WrongListData
 } from '../types/api'
 import { getToken, setToken } from '../utils/storage'
 
 export const API_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '')
 const WATCHDOG_MS = 45000
 
 export class ApiError extends Error {
@@ -34,7 +36,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   data?: unknown
   auth?: boolean
   timeoutMs?: number
@@ -162,4 +164,64 @@ export function createShare(sessionId: string): Promise<{ shareId: string }> {
 
 export function getShare(shareId: string): Promise<ShareData> {
   return request<ShareData>(`/share/${shareId}`, { auth: false })
+}
+
+export function deleteSession(sessionId: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/sessions/${sessionId}`, { method: 'DELETE' })
+}
+
+export function updateProfile(payload: {
+  nickname?: string
+  avatarUrl?: string
+}): Promise<{ user: UserProfile }> {
+  return request<{ user: UserProfile }>('/users/me', { method: 'PATCH', data: payload })
+}
+
+export async function uploadAvatar(filePath: string): Promise<{ avatarUrl: string }> {
+  if (!getToken()) {
+    await login()
+  }
+  const send = () =>
+    Taro.uploadFile({
+      url: `${API_BASE_URL}/users/me/avatar`,
+      filePath,
+      name: 'file',
+      header: { Authorization: `Bearer ${getToken()}` },
+      timeout: WATCHDOG_MS
+    })
+
+  let resp: Awaited<ReturnType<typeof send>>
+  try {
+    resp = await send()
+    if (resp.statusCode === 401) {
+      await login()
+      resp = await send()
+    }
+  } catch {
+    throw new ApiError('NETWORK_ERROR', '头像上传失败，请检查网络后重试', true)
+  }
+
+  let body: ApiEnvelope<{ avatarUrl: string }> | null = null
+  try {
+    body = JSON.parse(resp.data) as ApiEnvelope<{ avatarUrl: string }>
+  } catch {
+    body = null
+  }
+  if (body?.ok && body.data) {
+    return body.data
+  }
+  const err = body?.error
+  throw new ApiError(
+    err?.code || 'INTERNAL',
+    err?.message || '头像上传失败，请重试',
+    !!err?.retryable,
+    resp.statusCode
+  )
+}
+
+/** 后端上传头像返回站内路径；外部头像 URL、临时文件路径保持原样。 */
+export function resolveAssetUrl(url: string): string {
+  if (!url) return ''
+  if (url.startsWith('/uploads/')) return `${API_ORIGIN}${url}`
+  return url
 }
