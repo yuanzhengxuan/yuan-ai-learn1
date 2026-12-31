@@ -187,7 +187,9 @@ export async function uploadAvatar(filePath: string): Promise<{ avatarUrl: strin
       filePath,
       name: 'file',
       header: { Authorization: `Bearer ${getToken()}` },
-      timeout: WATCHDOG_MS
+      timeout: WATCHDOG_MS,
+      // Taro H5 的 uploadFile 默认携带 credentials；开发 CORS 为 allow-origin:* 时会被浏览器拦截。
+      withCredentials: false
     })
 
   let resp: Awaited<ReturnType<typeof send>>
