@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.deps import get_current_openid, get_store
 from app.domain.errors import FORBIDDEN, INVALID_INPUT, NOT_FOUND, AppError
 from app.schemas.session import Session
+from app.services.history_service import delete_history
 from app.services.share_service import create_share
 from app.storage.base import SessionStore
 
@@ -74,6 +75,16 @@ async def create_session_share(
     store: Annotated[SessionStore, Depends(get_store)],
 ) -> dict:
     data = await create_share(store, openid, session_id)
+    return {"ok": True, "data": data}
+
+
+@router.delete("/{session_id}")
+async def delete_session_record(
+    session_id: str,
+    openid: Annotated[str, Depends(get_current_openid)],
+    store: Annotated[SessionStore, Depends(get_store)],
+) -> dict:
+    data = await delete_history(store, openid, session_id)
     return {"ok": True, "data": data}
 
 

@@ -70,6 +70,7 @@ class SessionModel(Base):
     updated_at: Mapped[datetime] = mapped_column(DT, nullable=False)
     completed_at: Mapped[datetime | None] = mapped_column(DT, nullable=True)
     report_generated_at: Mapped[datetime | None] = mapped_column(DT, nullable=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(DT, nullable=True)
 
 
 class QuestionModel(Base):

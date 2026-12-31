@@ -120,6 +120,29 @@ class MySqlStore:
                 if row is not None:
                     await db.delete(row)
 
+    async def soft_delete_session(self, session_id: str) -> bool:
+        now = _naive(datetime.now(UTC))
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                row = (
+                    await db.execute(
+                        select(SessionModel)
+                        .where(
+                            SessionModel.session_id == session_id,
+                            SessionModel.status == "reported",
+                            SessionModel.deleted_at.is_(None),
+                        )
+                        .with_for_update()
+                    )
+                ).scalar_one_or_none()
+                if row is None:
+                    return False
+                row.deleted_at = now
+                row.updated_at = now
+                # 释放原 requestId 的幂等占用，同时保留唯一键约束。
+                row.request_id = f"del-{session_id}"
+                return True
+
     # ---------- 行转换 ----------
     @staticmethod
     def _add_children(db: AsyncSession, session: Session) -> None:
@@ -294,7 +317,12 @@ class MySqlStore:
     async def get(self, session_id: str) -> Session | None:
         async with self.sessionmaker() as db:
             row = (
-                await db.execute(select(SessionModel).where(SessionModel.session_id == session_id))
+                await db.execute(
+                    select(SessionModel).where(
+                        SessionModel.session_id == session_id,
+                        SessionModel.deleted_at.is_(None),
+                    )
+                )
             ).scalar_one_or_none()
             if row is None:
                 return None
@@ -352,7 +380,9 @@ class MySqlStore:
             row = (
                 await db.execute(
                     select(SessionModel).where(
-                        SessionModel.user_id == user.user_id, SessionModel.request_id == request_id
+                        SessionModel.user_id == user.user_id,
+                        SessionModel.request_id == request_id,
+                        SessionModel.deleted_at.is_(None),
                     )
                 )
             ).scalar_one_or_none()
@@ -560,7 +590,11 @@ class MySqlStore:
                     await db.execute(
                         select(func.count())
                         .select_from(SessionModel)
-                        .where(SessionModel.user_id == user.user_id, SessionModel.status == "reported")
+                        .where(
+                            SessionModel.user_id == user.user_id,
+                            SessionModel.status == "reported",
+                            SessionModel.deleted_at.is_(None),
+                        )
                     )
                 ).scalar()
                 or 0
@@ -573,7 +607,7 @@ class MySqlStore:
                     )
                     .select_from(AnswerModel)
                     .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
-                    .where(SessionModel.user_id == user.user_id)
+                    .where(SessionModel.user_id == user.user_id, SessionModel.deleted_at.is_(None))
                 )
             ).first()
             total_answers = int(ans_row[0] or 0) if ans_row else 0
@@ -591,7 +625,11 @@ class MySqlStore:
                             ),
                         )
                         .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
-                        .where(SessionModel.user_id == user.user_id, AnswerModel.correct.is_(False))
+                        .where(
+                            SessionModel.user_id == user.user_id,
+                            AnswerModel.correct.is_(False),
+                            SessionModel.deleted_at.is_(None),
+                        )
                     )
                 ).scalar()
                 or 0
@@ -622,7 +660,11 @@ class MySqlStore:
                 )
                 .join(ReportModel, ReportModel.session_id == SessionModel.session_id)
                 .join(User, User.user_id == SessionModel.user_id)
-                .where(User.openid == openid, SessionModel.status == "reported")
+                .where(
+                    User.openid == openid,
+                    SessionModel.status == "reported",
+                    SessionModel.deleted_at.is_(None),
+                )
             )
             if cursor:
                 micros, row_id = decode_cursor(cursor)
@@ -669,7 +711,11 @@ class MySqlStore:
                 )
                 .join(ReportModel, ReportModel.session_id == SessionModel.session_id)
                 .join(User, User.user_id == SessionModel.user_id)
-                .where(User.openid == openid, SessionModel.status == "reported")
+                .where(
+                    User.openid == openid,
+                    SessionModel.status == "reported",
+                    SessionModel.deleted_at.is_(None),
+                )
                 .order_by(finished_expr.desc(), SessionModel.id.desc())
                 .limit(limit)
             )
@@ -702,6 +748,7 @@ class MySqlStore:
                     User.openid == openid,
                     AnswerModel.correct.is_(False),
                     QuestionModel.knowledge_point != "",
+                    SessionModel.deleted_at.is_(None),
                 )
                 .group_by(QuestionModel.knowledge_point)
                 .order_by(func.count().desc(), QuestionModel.knowledge_point.asc())
@@ -735,7 +782,11 @@ class MySqlStore:
                 )
                 .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
                 .join(User, User.user_id == SessionModel.user_id)
-                .where(User.openid == openid, AnswerModel.correct.is_(False))
+                .where(
+                    User.openid == openid,
+                    AnswerModel.correct.is_(False),
+                    SessionModel.deleted_at.is_(None),
+                )
                 .order_by(AnswerModel.answered_at.desc(), AnswerModel.id.desc())
             )
             rows = (await db.execute(stmt)).all()
@@ -803,6 +854,7 @@ class MySqlStore:
                         AnswerModel.session_id == session_id,
                         AnswerModel.question_id == question_id,
                         AnswerModel.correct.is_(False),
+                        SessionModel.deleted_at.is_(None),
                     )
                 )
             ).first()
@@ -820,6 +872,7 @@ class MySqlStore:
                             User.openid == openid,
                             AnswerModel.correct.is_(False),
                             QuestionModel.stem == row.stem,
+                            SessionModel.deleted_at.is_(None),
                         )
                     )
                 ).scalar()
@@ -860,14 +913,28 @@ class MySqlStore:
     async def get_share_by_session(self, session_id: str) -> dict | None:
         async with self.sessionmaker() as db:
             row = (
-                await db.execute(select(ShareSnapshotModel).where(ShareSnapshotModel.session_id == session_id))
+                await db.execute(
+                    select(ShareSnapshotModel)
+                    .join(SessionModel, SessionModel.session_id == ShareSnapshotModel.session_id)
+                    .where(
+                        ShareSnapshotModel.session_id == session_id,
+                        SessionModel.deleted_at.is_(None),
+                    )
+                )
             ).scalar_one_or_none()
             return self._share_to_dict(row) if row is not None else None
 
     async def get_share(self, share_id: str) -> dict | None:
         async with self.sessionmaker() as db:
             row = (
-                await db.execute(select(ShareSnapshotModel).where(ShareSnapshotModel.share_id == share_id))
+                await db.execute(
+                    select(ShareSnapshotModel)
+                    .join(SessionModel, SessionModel.session_id == ShareSnapshotModel.session_id)
+                    .where(
+                        ShareSnapshotModel.share_id == share_id,
+                        SessionModel.deleted_at.is_(None),
+                    )
+                )
             ).scalar_one_or_none()
             return self._share_to_dict(row) if row is not None else None
 

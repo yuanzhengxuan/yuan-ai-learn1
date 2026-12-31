@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
   `updated_at`              DATETIME(6)     NOT NULL,
   `completed_at`            DATETIME(6)     NULL COMMENT '答完时间',
   `report_generated_at`     DATETIME(6)     NULL COMMENT '报告生成时间（列表/趋势的完成时间）',
+  `deleted_at`              DATETIME(6)     NULL COMMENT '软删除时间（UTC）；不展示/不计统计，但仍占当日额度',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_sessions_session_id` (`session_id`),
   UNIQUE KEY `uk_sessions_user_request` (`user_id`, `request_id`),
