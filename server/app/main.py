@@ -2,23 +2,26 @@
 
 import json
 import logging
+import re
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.api.routes import auth, quiz, session, share, users, wrong
 from app.config import get_settings
 from app.db.engine import create_engine
-from app.domain.errors import INTERNAL, INVALID_INPUT, AppError
+from app.domain.errors import INTERNAL, INVALID_INPUT, NOT_FOUND, AppError
 from app.llm.chains import run_quiz_chain, run_report_chain
 from app.storage.mysql_store import MySqlStore
 
 API_PREFIX = "/api/v1"
+AVATAR_FILENAME_RE = re.compile(r"^[0-9a-f]{32}\.(?:png|jpg|gif|webp)$")
 
 request_logger = logging.getLogger("app.request")
 error_logger = logging.getLogger("app.error")
@@ -137,6 +140,16 @@ async def unhandled_error_handler(request: Request, exc: Exception) -> JSONRespo
 @app.get(f"{API_PREFIX}/health")
 async def health() -> dict:
     return {"ok": True, "data": {"status": "ok", "version": app.version}}
+
+
+@app.get("/uploads/avatars/{filename}", include_in_schema=False)
+async def serve_avatar(filename: str) -> FileResponse:
+    if not AVATAR_FILENAME_RE.fullmatch(filename):
+        raise AppError(NOT_FOUND, "头像不存在", http_status=404)
+    path = Path(get_settings().AVATAR_DIR) / filename
+    if not path.is_file():
+        raise AppError(NOT_FOUND, "头像不存在", http_status=404)
+    return FileResponse(path)
 
 
 app.include_router(auth.router, prefix=API_PREFIX)

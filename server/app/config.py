@@ -34,6 +34,9 @@ class Settings(BaseSettings):
 
     # 存储（M0 迁移脚本读取旧 JSON 时使用）
     DATA_DIR: str = "data"
+    # 本地上传头像目录（由 /uploads/avatars/<file> 公开读取）
+    AVATAR_DIR: str = "data/uploads/avatars"
+    AVATAR_MAX_BYTES: int = 2 * 1024 * 1024
 
     # 数据库（MySQL 8；SQLAlchemy 异步）
     DATABASE_URL: str = ""

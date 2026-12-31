@@ -93,6 +93,24 @@ class MySqlStore:
                     user.last_login_at = now
         return UserProfile(userId=user.user_id, nickname=user.nickname, avatarUrl=user.avatar_url)
 
+    async def update_user_profile(
+        self,
+        openid: str,
+        *,
+        nickname: str | None = None,
+        avatar_url: str | None = None,
+    ) -> UserProfile:
+        now = _naive(datetime.now(UTC))
+        async with self.sessionmaker() as db:
+            async with db.begin():
+                user = await self._get_or_create_user(db, openid, now)
+                if nickname is not None:
+                    user.nickname = nickname
+                if avatar_url is not None:
+                    user.avatar_url = avatar_url
+                profile = UserProfile(userId=user.user_id, nickname=user.nickname, avatarUrl=user.avatar_url)
+        return profile
+
     async def delete(self, session_id: str) -> None:
         async with self.sessionmaker() as db:
             async with db.begin():

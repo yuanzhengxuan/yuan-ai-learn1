@@ -1,4 +1,4 @@
-﻿aiomysql==0.3.2
+aiomysql==0.3.2
 alembic==1.20.1
 annotated-doc==0.0.7
 annotated-types==0.9.0
@@ -44,6 +44,7 @@ PyJWT==2.15.1
 PyMySQL==1.2.4
 pytest==9.2.0
 python-dotenv==1.2.5
+python-multipart==0.0.37
 PyYAML==6.0.5
 regex==2026.12.31
 requests==2.34.2
