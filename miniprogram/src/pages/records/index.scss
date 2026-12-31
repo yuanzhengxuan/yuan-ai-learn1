@@ -28,3 +28,42 @@
 .rec-row .row__r {
   flex: none;
 }
+
+.rec-body--manage {
+  padding-bottom: 92px;
+}
+
+.rec-row--selected {
+  background: var(--yellow-l);
+}
+
+.rec-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.rec-check--on {
+  background: var(--blue);
+  color: #fff;
+}
+
+.rec-check__mark {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.rec-manage-bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  z-index: 20;
+}

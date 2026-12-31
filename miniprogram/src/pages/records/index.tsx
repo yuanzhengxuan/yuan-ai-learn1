@@ -3,7 +3,7 @@ import Taro, { useDidShow, useReachBottom } from '@tarojs/taro'
 import { useState } from 'react'
 
 import Mascot from '../../components/Mascot'
-import { listSessions } from '../../services/api'
+import { ApiError, deleteSession, listSessions } from '../../services/api'
 import type { RecordItem } from '../../types/api'
 import { formatFinishedAt, mmss } from '../../utils/format'
 import './index.scss'
@@ -14,6 +14,9 @@ export default function Records() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
+  const [managing, setManaging] = useState(false)
+  const [selected, setSelected] = useState<string[]>([])
+  const [deleting, setDeleting] = useState(false)
 
   const loadFirst = async () => {
     setLoading(true)
@@ -52,6 +55,50 @@ export default function Records() {
     } finally {
       setLoadingMore(false)
     }
+  }
+
+  const toggleManage = () => {
+    setManaging((prev) => !prev)
+    setSelected([])
+  }
+
+  const toggleSelect = (sessionId: string) => {
+    setSelected((prev) =>
+      prev.includes(sessionId) ? prev.filter((item) => item !== sessionId) : [...prev, sessionId]
+    )
+  }
+
+  const removeSelected = async () => {
+    if (!selected.length || deleting) return
+    const modal = await Taro.showModal({
+      title: '删除学习记录',
+      content: `将删除 ${selected.length} 条记录。对应报告、学习分析、错题本和分享链接都不再显示；不会返还今日已用额度。`,
+      confirmText: '删除',
+      confirmColor: '#B8321F',
+      cancelText: '再想想'
+    })
+    if (!modal.confirm) return
+    setDeleting(true)
+    const failed: string[] = []
+    for (const sessionId of selected) {
+      try {
+        await deleteSession(sessionId)
+      } catch (e) {
+        if (!(e instanceof ApiError && e.code === 'NOT_FOUND')) {
+          failed.push(sessionId)
+        }
+      }
+    }
+    setDeleting(false)
+    if (failed.length) {
+      setSelected(failed)
+      Taro.showToast({ title: `${failed.length} 条删除失败，请重试`, icon: 'none' })
+    } else {
+      setSelected([])
+      setManaging(false)
+      Taro.showToast({ title: '已删除', icon: 'success' })
+    }
+    await loadFirst()
   }
 
   if (loading) {
@@ -100,20 +147,37 @@ export default function Records() {
 
   return (
     <View className="rec-page">
-      <View className="rec-body">
+      <View className={`rec-body${managing ? ' rec-body--manage' : ''}`}>
         <View className="rowline">
-          <Text className="b">{items.length} 次闯关</Text>
-          <Text className="small muted">按时间倒序</Text>
+          <View>
+            <Text className="b">{items.length} 次闯关</Text>
+            <View className="small muted">按时间倒序</View>
+          </View>
+          <Text className="chip" onClick={toggleManage}>
+            {managing ? '完成' : '管理'}
+          </Text>
         </View>
         <View className="stack stack--6">
           {items.map((it) => {
             const wrong = it.total - it.correctCount
+            const selectedRow = selected.includes(it.sessionId)
             return (
               <View
                 key={it.sessionId}
-                className="row rec-row"
-                onClick={() => Taro.navigateTo({ url: `/pages/report/index?sessionId=${it.sessionId}` })}
+                className={`row rec-row${selectedRow ? ' rec-row--selected' : ''}`}
+                onClick={() => {
+                  if (managing) {
+                    toggleSelect(it.sessionId)
+                    return
+                  }
+                  Taro.navigateTo({ url: `/pages/report/index?sessionId=${it.sessionId}` })
+                }}
               >
+                {managing ? (
+                  <View className={`rec-check${selectedRow ? ' rec-check--on' : ''}`}>
+                    {selectedRow ? <Text className="rec-check__mark">✓</Text> : null}
+                  </View>
+                ) : null}
                 <View className="row__main">
                   <View className="row__t">{it.topic}</View>
                   <View className="row__s">
@@ -139,6 +203,19 @@ export default function Records() {
           <Text className="small muted center">没有更早的记录啦 · 点任意一条看完整报告</Text>
         )}
       </View>
+
+      {managing ? (
+        <View className="rec-manage-bar">
+          <Button
+            className={`btn btn--danger btn--block${selected.length && !deleting ? '' : ' btn--disabled'}`}
+            disabled={!selected.length || deleting}
+            loading={deleting}
+            onClick={removeSelected}
+          >
+            {deleting ? '删除中…' : `删除所选（${selected.length}）`}
+          </Button>
+        </View>
+      ) : null}
     </View>
   )
 }
