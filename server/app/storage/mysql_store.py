@@ -25,6 +25,7 @@ from app.db.models import (
 )
 from app.domain.errors import QUOTA_EXCEEDED, RATE_LIMITED, AppError
 from app.domain.pagination import decode_cursor, encode_cursor
+from app.domain.scoring import score_pct
 from app.schemas.session import (
     AiCallLog,
     Answer,
@@ -756,6 +757,78 @@ class MySqlStore:
             )
             rows = (await db.execute(stmt)).all()
             return [{"knowledgePoint": r.knowledge_point, "wrongCount": int(r.cnt)} for r in rows]
+
+    async def get_knowledge_trends(
+        self,
+        openid: str,
+        knowledge_points: list[str],
+        limit: int = 8,
+    ) -> list[dict]:
+        """每个知识点最近 N 次已报告会话内该知识点的正确率（旧→新）。"""
+        kps = list(dict.fromkeys(kp for kp in knowledge_points if kp))
+        if not kps:
+            return []
+        async with self.sessionmaker() as db:
+            finished_expr = func.coalesce(SessionModel.report_generated_at, SessionModel.created_at)
+            stmt = (
+                select(
+                    QuestionModel.knowledge_point,
+                    SessionModel.session_id,
+                    SessionModel.id,
+                    AnswerModel.correct,
+                    finished_expr.label("finished_at"),
+                )
+                .select_from(AnswerModel)
+                .join(
+                    QuestionModel,
+                    and_(
+                        AnswerModel.session_id == QuestionModel.session_id,
+                        AnswerModel.question_id == QuestionModel.question_id,
+                    ),
+                )
+                .join(SessionModel, SessionModel.session_id == AnswerModel.session_id)
+                .join(User, User.user_id == SessionModel.user_id)
+                .where(
+                    User.openid == openid,
+                    SessionModel.status == "reported",
+                    SessionModel.deleted_at.is_(None),
+                    QuestionModel.knowledge_point.in_(kps),
+                )
+                .order_by(finished_expr.desc(), SessionModel.id.desc())
+            )
+            rows = (await db.execute(stmt)).all()
+        session_order: dict[str, list[str]] = {}
+        aggregates: dict[tuple[str, str], dict] = {}
+        for row in rows:
+            kp = row.knowledge_point
+            session_key = (kp, row.session_id)
+            if session_key not in aggregates:
+                order = session_order.setdefault(kp, [])
+                if len(order) >= limit:
+                    continue
+                order.append(row.session_id)
+                aggregates[session_key] = {
+                    "correct": 0,
+                    "total": 0,
+                    "finishedAt": _iso_z(_aware(row.finished_at)),
+                }
+            aggregates[session_key]["total"] += 1
+            if row.correct:
+                aggregates[session_key]["correct"] += 1
+        result: list[dict] = []
+        for kp in kps:
+            points = []
+            for session_id in reversed(session_order.get(kp, [])):
+                aggregate = aggregates[(kp, session_id)]
+                points.append(
+                    {
+                        "sessionId": session_id,
+                        "scorePct": score_pct(aggregate["correct"], aggregate["total"]),
+                        "finishedAt": aggregate["finishedAt"],
+                    }
+                )
+            result.append({"knowledgePoint": kp, "points": points})
+        return result
 
     # ---------- 错题本 ----------
     async def get_wrong_items(self, openid: str) -> dict:

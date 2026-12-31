@@ -1,4 +1,4 @@
-﻿"""POST /quiz/{sessionId}/report 集成测试（MySQL 测试库）。"""
+"""POST /quiz/{sessionId}/report 集成测试（MySQL 测试库）。"""
 
 from datetime import UTC, datetime
 
@@ -110,6 +110,9 @@ def test_report_ai_summary_and_details(client):
     assert data["scorePct"] == 80
     assert data["durationMs"] == 5000
     assert data["total"] == 5
+    assert data["requestedCount"] == 5
+    assert data["source"] == "topic"
+    assert data["knowledgePoints"] == []
     assert data["weakPoints"] == [{"knowledgePoint": "知识点3", "wrongCount": 1}]
     assert len(data["details"]) == 5
     wrong_detail = next(d for d in data["details"] if not d["correct"])
@@ -170,4 +173,31 @@ def test_report_not_found_and_forbidden(client):
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "FORBIDDEN"
 
+
+def test_report_for_weak_points_exposes_replay_fields(client):
+    app.state.quiz_runner = QuizRunner()
+    app.state.report_runner = ReportRunner()
+    token = client.post("/api/v1/auth/wx-login", json={"code": "dev-code"}).json()["data"]["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    started = client.post(
+        "/api/v1/quiz/start",
+        json={
+            "requestId": "req-weak-replay",
+            "source": "weak_points",
+            "knowledgePoints": ["学习动机理论", "审计证据"],
+            "difficulty": "medium",
+            "count": 5,
+        },
+        headers=headers,
+    )
+    assert started.status_code == 200
+    sid = started.json()["data"]["sessionId"]
+    stored = get_stored(sid)
+    _answer_all(client, headers, sid, stored)
+    resp = client.post(f"/api/v1/quiz/{sid}/report", json={}, headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["requestedCount"] == 5
+    assert data["source"] == "weak_points"
+    assert data["knowledgePoints"] == ["学习动机理论", "审计证据"]
 

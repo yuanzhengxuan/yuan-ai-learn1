@@ -61,6 +61,7 @@ def make_reported_session(
     duration_ms: int = 60000,
     wrong_kps: tuple[str, ...] = (),
     stem_prefix: str = "",
+    question_kps: tuple[str, ...] | None = None,
 ) -> Session:
     """构造一个已生成报告的会话（用于列表/统计/错题测试）。"""
     questions: list[Question] = []
@@ -68,10 +69,13 @@ def make_reported_session(
     wrong_idx = 0
     for i in range(total):
         qid = f"q{i + 1}"
-        kp = f"知识点{i + 1}"
-        if i >= correct_count:
-            kp = wrong_kps[wrong_idx] if wrong_idx < len(wrong_kps) else kp
-            wrong_idx += 1
+        if question_kps is not None:
+            kp = question_kps[i]
+        else:
+            kp = f"知识点{i + 1}"
+            if i >= correct_count:
+                kp = wrong_kps[wrong_idx] if wrong_idx < len(wrong_kps) else kp
+                wrong_idx += 1
         questions.append(
             Question(
                 id=qid,

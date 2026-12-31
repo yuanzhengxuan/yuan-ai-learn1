@@ -9,8 +9,15 @@ async def get_overview(store, openid: str) -> dict:
 
 
 async def get_stats(store, openid: str) -> dict:
+    weak_points = await store.get_weak_points(openid, 5)
+    knowledge_trends = await store.get_knowledge_trends(
+        openid,
+        [item["knowledgePoint"] for item in weak_points],
+        8,
+    )
     return {
         "stats": await get_overview(store, openid),
         "trend": await store.get_trend(openid, 8),
-        "weakPoints": await store.get_weak_points(openid, 5),
+        "weakPoints": weak_points,
+        "knowledgeTrends": knowledge_trends,
     }
